@@ -17,7 +17,7 @@ export default function TableOfContents() {
       `a[href="#${CSS.escape(id)}"]`,
     );
     if (activeLink) {
-      activeLink.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      activeLink.scrollIntoView({ block: "nearest", behavior: "auto" });
     }
   }, []);
 
@@ -41,7 +41,7 @@ export default function TableOfContents() {
     if (window.location.hash) {
       const target = document.getElementById(window.location.hash.slice(1));
       if (target) {
-        setTimeout(() => target.scrollIntoView({ behavior: "smooth" }), 100);
+        setTimeout(() => target.scrollIntoView({ behavior: "auto" }), 100);
       }
     }
 
@@ -95,7 +95,7 @@ export default function TableOfContents() {
                 e.preventDefault();
                 const el = document.getElementById(h.id);
                 if (el) {
-                  el.scrollIntoView({ behavior: "smooth" });
+                  el.scrollIntoView({ behavior: "auto" });
                   history.pushState(null, "", `#${h.id}`);
                   setActiveId(h.id);
                 }

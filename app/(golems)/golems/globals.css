@@ -50,10 +50,14 @@
 /* Respect user's motion preferences */
 @media (prefers-reduced-motion: reduce) {
   * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    animation: none !important;
+    animation-delay: 0s !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  [data-mascot], [data-mascot] > div, [class*="lineReveal"], [class*="fadeSlideUp"] {
+    opacity: 1 !important;
   }
 }
 
