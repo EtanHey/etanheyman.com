@@ -555,6 +555,7 @@ export default function SkillsShowcase() {
           {categories.map((cat) => (
             <button
               key={cat}
+              aria-pressed={activeCategory === cat}
               onClick={() => setActiveCategory(cat)}
               type="button"
               className={`min-h-[44px] shrink-0 rounded-full px-3.5 py-1.5 font-mono text-[0.72rem] transition-colors ${
