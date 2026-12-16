@@ -391,7 +391,7 @@ export default async function SkillDetailPage({
       {/* Navigation bar */}
       <div className="mb-6 flex items-center justify-between">
         <Link
-          href="/golems#skills"
+          href="/golems/skills"
           className="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[#b0a89c] transition-colors hover:text-[#e59500]"
         >
           <svg
