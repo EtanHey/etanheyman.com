@@ -143,6 +143,7 @@ export default async function DocsPage({ params }: { params: Promise<{ slug: str
           components={components}
           options={{
             mdxOptions: {
+              format: 'md',
               remarkPlugins: [remarkGfm],
               rehypePlugins: [
                 rehypeSlug,
