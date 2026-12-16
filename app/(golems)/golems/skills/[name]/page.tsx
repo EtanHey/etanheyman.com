@@ -5,6 +5,8 @@ import remarkGfm from "remark-gfm";
 import rehypePrettyCode from "rehype-pretty-code";
 import rehypeSlug from "rehype-slug";
 import { useMDXComponents } from "@/mdx-components";
+import { markdownLink } from "../../components/Markdown";
+import { skillHref } from "../../lib/markdown-links";
 import CopyButton from "../../components/CopyButton";
 import MermaidDiagram from "../../components/MermaidDiagram";
 import SkillPageTabs from "./SkillPageTabs";
@@ -218,6 +220,7 @@ export default async function SkillDetailPage({
   const baseComponents = useMDXComponents({});
   const components = {
     ...baseComponents,
+    a: markdownLink((href) => skillHref(name, href)),
     pre: ({
       children,
       ...props

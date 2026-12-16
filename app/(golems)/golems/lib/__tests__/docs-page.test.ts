@@ -19,6 +19,10 @@ describe('docs page title', () => {
     const page = await DocsPage({ params: Promise.resolve({ slug: slug.split('/') }) });
     const { prelude } = await prerenderToNodeStream(page);
     const html = await text(prelude);
+    if (slug === 'architecture') {
+      expect(html).toContain('href="/golems/docs/deployment/railway"');
+      expect(html).not.toContain('railway.md"');
+    }
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toContain(`<h1 class="sr-only">${title}</h1>`);
   });

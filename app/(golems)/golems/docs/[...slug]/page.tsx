@@ -1,11 +1,11 @@
-import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 import matter from 'gray-matter';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
 import rehypePrettyCode from 'rehype-pretty-code';
 import rehypeSlug from 'rehype-slug';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import { useMDXComponents } from '@/mdx-components';
 import MermaidDiagram from '../../components/MermaidDiagram';
@@ -13,38 +13,28 @@ import CopyButton from '../../components/CopyButton';
 import TableOfContents from '../../components/TableOfContents';
 import ArchitectureDiagram from '../../components/ArchitectureDiagram';
 import Breadcrumbs from '../../components/Breadcrumbs';
+import { markdownLink } from '../../components/Markdown';
+import { docHref } from '../../lib/markdown-links';
 import { getDocsNav, flattenNav } from '../../lib/docs-nav';
 
 const CONTENT_DIR = join(process.cwd(), 'content', 'golems');
 
-function isArchivedSlug(slug: string[]): boolean {
-  return slug.includes('_archived');
+function publishedSlug(parts: string[], published: Set<string>) {
+  const requested = parts.join('/');
+  const slug = requested.replace(/\.md$/, '');
+  const canonical = slug === 'packages/brainlayer' ? 'packages/zikaron' : slug;
+  if (!published.has(canonical)) return null;
+  return canonical;
 }
 
-function getAllDocPaths(dir: string, prefix = ''): string[] {
-  const paths: string[] = [];
-  if (!existsSync(dir)) return paths;
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    const rel = prefix ? `${prefix}/${entry}` : entry;
-    if (statSync(full).isDirectory()) {
-      if (entry === '_archived') continue;
-      paths.push(...getAllDocPaths(full, rel));
-    } else if (entry.endsWith('.md')) {
-      paths.push(rel.replace(/\.md$/, ''));
-    }
-  }
-  return paths;
-}
-
-// Skip static generation — MDX content may contain chars that break prerendering
+// Resolve against the published document inventory on each request.
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params;
-  if (isArchivedSlug(slug)) return { title: 'Not Found' };
-  const filePath = join(CONTENT_DIR, ...slug) + '.md';
-  if (!existsSync(filePath)) return { title: 'Not Found' };
+  const canonical = publishedSlug(slug, new Set(flattenNav(getDocsNav()).map(d => d.slug)));
+  if (!canonical) return { title: 'Not Found' };
+  const filePath = join(CONTENT_DIR, canonical) + '.md';
   const raw = readFileSync(filePath, 'utf-8');
   const { data, content } = matter(raw);
   const title = data.title || content.match(/^#\s+(.+)/m)?.[1] || slug[slug.length - 1];
@@ -68,11 +58,12 @@ function extractTextContent(node: React.ReactNode): string {
 
 export default async function DocsPage({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params;
-  if (isArchivedSlug(slug)) notFound();
-  const slugStr = slug.join('/');
-  const filePath = join(CONTENT_DIR, ...slug) + '.md';
-  if (!existsSync(filePath)) notFound();
-
+  const docOrder = flattenNav(getDocsNav());
+  const published = new Set(docOrder.map(d => d.slug));
+  const slugStr = publishedSlug(slug, published);
+  if (!slugStr) notFound();
+  if (slugStr !== slug.join('/')) permanentRedirect(`/golems/docs/${slugStr}`);
+  const filePath = join(CONTENT_DIR, slugStr) + '.md';
   const raw = readFileSync(filePath, 'utf-8');
   const { data, content } = matter(raw);
   const pageTitle = data.title || content.match(/^#\s+(.+)/m)?.[1] || slug[slug.length - 1];
@@ -87,7 +78,6 @@ export default async function DocsPage({ params }: { params: Promise<{ slug: str
   const strippedContent = content.replace(/^#\s+.+\n?/m, '');
 
   // Prev/next navigation from auto-generated nav (matches sidebar order)
-  const docOrder = flattenNav(getDocsNav());
   const currentIndex = docOrder.findIndex((d) => d.slug === slugStr);
   const prevDoc = currentIndex > 0 ? docOrder[currentIndex - 1] : null;
   const nextDoc = currentIndex >= 0 && currentIndex < docOrder.length - 1 ? docOrder[currentIndex + 1] : null;
@@ -95,6 +85,7 @@ export default async function DocsPage({ params }: { params: Promise<{ slug: str
   const baseComponents = useMDXComponents({});
   const components = {
     ...baseComponents,
+    a: markdownLink(href => docHref(slugStr, href, published)),
     pre: ({ children, ...props }: React.ComponentPropsWithoutRef<'pre'> & { children?: React.ReactNode; 'data-language'?: string }) => {
       const child = children as React.ReactElement<{ className?: string; children?: React.ReactNode }> | undefined;
       const lang = props['data-language'] || child?.props?.className?.replace('language-', '');
