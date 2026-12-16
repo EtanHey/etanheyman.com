@@ -157,7 +157,7 @@ export default async function DocsPage({ params }: { params: Promise<{ slug: str
 
         {/* Prev/Next Navigation */}
         {(prevDoc || nextDoc) && (
-          <nav className="flex justify-between items-center mt-12 pt-6 border-t border-[#e5950026]">
+          <nav aria-label="Adjacent articles" className="flex justify-between items-center mt-12 pt-6 border-t border-[#e5950026]">
             {prevDoc ? (
               <Link
                 href={`/golems/docs/${prevDoc.slug}`}

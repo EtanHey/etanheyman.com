@@ -505,7 +505,7 @@ export default async function SkillDetailPage({
       {/* ═══ Two Column Layout ═══ */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_280px]">
         {/* Main content */}
-        <main className="min-w-0">
+        <div className="min-w-0">
           <SkillPageTabs
             overviewContent={overviewMdx}
             rawContent={rawMdx}
@@ -531,7 +531,7 @@ export default async function SkillDetailPage({
               </div>
             </section>
           )}
-        </main>
+        </div>
 
         {/* ═══ Sidebar ═══ */}
         <aside>
