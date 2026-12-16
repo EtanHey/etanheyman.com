@@ -71,6 +71,7 @@ export default function TableOfContents() {
 
   return (
     <nav
+      aria-label="On this page"
       ref={navRef}
       onMouseEnter={() => {
         isHovering.current = true;
