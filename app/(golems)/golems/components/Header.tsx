@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Menu, X, ChevronDown } from "lucide-react";
 import type { DocNavItem } from "../lib/docs-nav";
 
@@ -36,9 +36,22 @@ function TypeBadge({ type }: { type?: string }) {
 
 export default function Header({ nav }: Props) {
   const pathname = usePathname();
+  const toggle = useRef<HTMLButtonElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const isDocsPage = pathname.startsWith("/golems/docs");
   const [docsExpanded, setDocsExpanded] = useState(isDocsPage);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        toggle.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [mobileOpen]);
 
   // Auto-expand docs section when navigating to a docs page
   useEffect(() => {
@@ -112,6 +125,7 @@ export default function Header({ nav }: Props) {
                 if (mobileOpen) setDocsExpanded(false);
               }}
               className="min-h-11 min-w-11 p-1 text-[#e59500] md:hidden"
+              ref={toggle}
               aria-label="Toggle navigation"
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav"
@@ -154,6 +168,7 @@ export default function Header({ nav }: Props) {
               <>
                 <button
                   type="button"
+                  aria-expanded={docsExpanded}
                   onClick={() => setDocsExpanded(!docsExpanded)}
                   className="mt-2 flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-[#e59500] transition-colors hover:bg-[#e5950015]"
                 >
@@ -240,6 +255,7 @@ export default function Header({ nav }: Props) {
           type="button"
           className="fixed inset-0 z-40 cursor-default appearance-none border-none bg-transparent md:hidden"
           aria-label="Close navigation"
+          tabIndex={-1}
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -248,9 +264,6 @@ export default function Header({ nav }: Props) {
           onTouchEnd={(e) => {
             e.preventDefault();
             setMobileOpen(false);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setMobileOpen(false);
           }}
         />
       )}
