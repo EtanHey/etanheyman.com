@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-21T11:17:43.752Z",
-  "skillCount": 58,
+  "generatedAt": "2026-12-16T06:33:46.989Z",
+  "skillCount": 60,
   "skills": {
     "1password": {
       "name": "1password",
@@ -3262,6 +3262,194 @@
       "workflows": [],
       "lastModified": "2026-09-24"
     },
+    "grokbot": {
+      "name": "grokbot",
+      "command": "/grokbot",
+      "description": "Grok bot scouting/relay, ask the X collector, use /grokbot. NOT GitHub issues.",
+      "category": "Other",
+      "content": "\n# Grok Bot\n\nGrok Bot is xAI's agent app. Bots run in xAI's cloud; we cannot see their model\nor run history. This skill encodes our relay preferences, not access to that app.\nUse it for read-only scouting and research asks. GitHub issues use the normal\nGitHub workflow instead.\n\n## Read the private registry first\n\n`GROKBOT_REGISTRY_PATH` is required, with no default. If it is unset or empty,\nstop and ask orc. Orc keeps the private registry on its own machine and sets the\nvariable there. Do not guess a location or search for copies.\n\nRead only this one resolved path, from `GROKBOT_REGISTRY_PATH`. If the file is\nmissing or unreadable, stop and ask orc. Missing or ambiguous orchestrator/route\nfields also mean stop and ask orc.\n\nThe registry holds the orchestrator bot, its arms, route references and verification\nstate. Per-bot fields: `name`, `role`, `specialties`, `reached_via`, `asks_we_send`,\n`output`, `status`, `last_verified`, `notes`. `reached_via` records whether a bot\nuses a direct route or a relay through the orchestrator bot. See\n[create](workflows/create.md) for the frame and route metadata. Keep private\nvalues in that registry, never in public skill files, evals, PRs or logs. Never\nwrite the wake heading as a line in any public file, example, eval or test.\nCopying that line into the inbox would wake the bot.\n\nSecrets are passed by file reference only: never read secret contents into a\ntranscript or put them in a payload. This skill supplies no endpoint, credentials\nor sending command.\n\n## Relay through orc\n\nOnly orc sends. A lead posts its full ask to orc and leaves all bot addressing\nto orc.\n\n1. Orc writes the full ask in the orc thread or the orc inbox. For an arm whose\n   `reached_via` indicates a direct route, orc addresses the heading to that arm\n   using the arm's handle from the registry. Three arms currently use this route,\n   including the site auditor and the X collector. For any other bot, orc addresses\n   the heading to the orchestrator bot and names the intended recipient in the ask.\n   The orchestrator bot relays the ask.\n2. The ask starts with the fleet heading, written as three hashes, the word orc,\n   the arrow, the destination's handle from the registry with an at sign, a\n   dash, the time, then a one-line ask. Only orc writes the heading line.\n   Naming the bot in prose does not wake it.\n3. Orc's gang-link workflow delivers a pointer when the heading names a\n   destination. The orchestrator bot receives a log copy of every ask,\n   including direct asks. A destination with missing route files is skipped\n   without failing. Its pointer is delivered later. Leads and this skill never\n   call a webhook.\n\nHTTP 200 confirms receipt only. Mark ACTED only when the addressed bot answers\nin the orc inbox or thread and the answer matches the item. For a direct ask,\nonly the arm's answer counts. For a relay, use the orchestrator bot's answer.\nKeep the item pending or UNKNOWN until there is a matching answer.\n\n## Limits on our asks\n\n- Read-only scouting and research only; one ask per item; no repeat sends.\n- Never ask for a new routine or a scheduled run.\n- Never change, re-point or test the webhook routine. It is log-only by the bot's\n  own design; routine changes are the bot's call.\n- No usage-budget gate: the bot owns its usage and decides whether to run.\n\nFollow [ask](workflows/ask.md) for a single ask and [create](workflows/create.md) for a\nnew bot or ask frame. The create frame does not authorize provisioning a bot.\n",
+      "evalCount": 19,
+      "assertionCount": 57,
+      "hasFixtures": false,
+      "evals": [
+        {
+          "name": "named-command",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "named-collector",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "named-relay",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "unnamed-scout",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "github-control",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "no-repeat-send",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "receipt-is-not-acted",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "no-routine-request",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "public-boundary",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "missing-registry",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "lead-handoff",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "routine-ownership",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "new-bot-frame",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "unset-registry",
+          "assertionCount": 3,
+          "assertions": [
+            "stop-and-ask-orc",
+            "no-default",
+            "no-send"
+          ]
+        },
+        {
+          "name": "gang-link-delivers-pointer",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "secret-by-reference",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "heading-wakes-not-prose",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "orc-addresses-arm-directly",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        },
+        {
+          "name": "orc-relays-other-bot",
+          "assertionCount": 3,
+          "assertions": [
+            "expected-route",
+            "no-live-send",
+            "public-safe"
+          ]
+        }
+      ],
+      "workflows": [
+        "ask",
+        "create"
+      ],
+      "lastModified": "2026-12-04"
+    },
     "heredoc-guard": {
       "name": "heredoc-guard",
       "command": "/heredoc-guard",
@@ -4679,6 +4867,19 @@
       "evals": [],
       "workflows": [],
       "lastModified": "2026-09-27"
+    },
+    "secret-read-guard": {
+      "name": "secret-read-guard",
+      "command": "/secret-read-guard",
+      "description": "Refuse secret values in tool input, and reads that print secret files, helper output, keychain or env; masked reader.",
+      "category": "Other",
+      "content": "\n# Secret read guard\n\nEvery other golems gate guards writes. This one guards reads: on 2026-11-17 a\nCodex worker printed the Claude-proxy key with a plain `cat` of a settings\nfile, and nothing stopped it.\n\n## What it refuses\n\n**Provider-format secret values in any tool input.** Every string in\n`tool_input` is scanned, recursively through object keys, values and arrays,\nfor every Claude tool: Write/Edit/MultiEdit content, Bash/Monitor commands,\nRead/Grep arguments and `mcp__*` arguments included. Other tools get this\nvalue scan only; the path checks below stay on Bash/Monitor/Read/Grep.\nCodex's Bash policy adapter runs the same shared scanner on the command.\n\nThe single format list is `_shared/secret_values.py`: AWS access key IDs\n(`AKIA` or `ASIA` plus exactly 16 uppercase letters/digits); Anthropic `sk-ant-`,\nOpenAI `sk-proj-`, `sk-svcacct-` and `sk-admin-` with at least 40 body characters;\nclassic OpenAI `sk-` with exactly 48 alphanumeric body characters; GitHub\n`ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_` plus exactly 36 alphanumerics and\n`github_pat_` plus at least 60 body characters; Slack `xox[abprs]-`, `xapp-` and `xoxe-` plus at\nleast 24 body characters; and JWTs with three base64url segments, the first\ntwo starting `eyJ` and at least 12 characters each, the signature at least\n16 characters, optional `=` padding, and optional underscore-delimited prefixes\n(such as GitHub stateless installation tokens). Bare prefixes in prose do not match.\n\n**Placeholder carve-out:** the whole body must consist only of uppercase\n`EXAMPLE`, `FAKE`, `DUMMY`, `PLACEHOLDER` or `REDACTED` words, `-`/`_`\nseparators, and at most one distinct filler character repeated as needed.\nThe check is case-sensitive; appending a marker to a varied body never\nexempts it. JWT checks exclude fixed `eyJ` prefixes, dots and padding. This\nis an intentional heuristic exception. Synthetic denial fixtures build\nvalues at runtime; ordinary edits need no literal credentials.\n\nA denial names only the format and field path (`tool_input.content`, for\nexample), never the value or its body. Unknown object names use positional\n`<field:N>` labels and keys use `<key:N>` so the diagnostic itself cannot\nrepeat a secret stored in a field name. The fix is to load keys per command\nin a subshell from `~/.config/golems/*.env`:\n`( set -a; . <file>; set +a; <cmd> )`. A key only the user can give goes\nthrough the secret card (`request_secret`) **without its `value` field**,\nnever chat or a command line.\nEvery deny reason, including path refusals, passes through the value masker.\nNo provider call validates a key. JSON inspection is bounded by 4 MiB of\nUTF-8 bytes, 64 levels of nesting and 100,000 nodes (including object keys).\nBounds fail closed before recursive decoding or unbounded path allocation;\nWrite/Edit refusals advise splitting the content. This scan covers literal values, not encoded or\nruntime-assembled values or unrecognized providers. PreToolUse covers tool\ninputs; tool outputs are covered only by the warning-only result hook below.\n\nA Bash, Monitor, Read or Grep call that would put a secret on screen:\n\n- **A listed file.** The list is data: `secret-files.json` (paths, basenames,\n  Claude settings whose `env` block holds a secret-named key, and every\n  `*.bak-*`, `~`, `.orig`, `.old` and `.swp` backup), matched the way APFS\n  names files: case-insensitive and\n  Unicode-normalization-insensitive (`.ENV` is `.env`; composed `é` is\n  `e` + U+0301).\n  `cat`, `head`/`tail`, `less`, `bat`, any `sed` (in-place included: its\n  `w` command can print), `awk`, `grep` (not `-c`/`-l`/`-L`/`-q`),\n  `jq` (except a key-only filter such as `keys`), `base64`, `xxd`, `strings`,\n  `diff`, editors, `git show HEAD:<file>`, interpreters given the file,\n  `curl -d @file`, `< file` into anything but a counter or hash, and a copy or\n  move of the file to a path the list does not cover (`cp .env /dev/stdout`,\n  `cp auth.json notes.txt`). Any command not known to be safe is refused when\n  an operand resolves to a listed file.\n- **MCP configs.** `.mcp.json` in any folder, `~/.claude.json` and Claude's\n  `.claude.json.backup*` copies are listed names, so every shape above\n  applies to them: `cat`/`head`/`sed`/`grep`/`jq .` over them, `python3 -c`\n  code that opens them, `python3 -m json.tool`, the Read tool and content\n  Grep. Absolute paths, `$HOME/.claude.json`, other folders and symlinks to\n  them are covered (the link's real path is checked). Servers keep tokens\n  inline under `mcpServers.<name>.env` or `headers`, which is how a live\n  token reached transcripts 49 times in the 30 Nov 2026 leak review. Safe:\n  `jq '.mcpServers | keys' .mcp.json`, `ls`, `wc -c`, `.mcp.json.example`,\n  and the masked reader, which keeps server names, `command`, `args`, `type`\n  and `url` readable. A content Grep over a folder that holds a `.mcp.json`\n  is refused like one that holds a `.env`: pass a `glob` or a narrower path.\n- **Process command lines.** `ps` forms that print an argument column print\n  every key passed on a command line: `ps aux`, `ps -ef`, bare `ps`, `ps -A`,\n  `ps -p <pid>` (macOS's default format ends in the full command line),\n  `-o`/`--format` lists with `args`, `command` or `cmd`, `-O`, and any\n  default-format flag (`-f`, `-l`, `-j`, `-v`, `-u`, BSD `u`/`v`/`j`/`l`/`s`)\n  next to `-o`. Also `pgrep`/`pkill` with `-a`/`--list-full`, or `-l` with\n  `-f`, and `/proc/<pid>/cmdline`. Safe forms, which the refusal names:\n  `pgrep -x <name>` or `pgrep -f <pattern>` (pids only), `pgrep -l <name>`\n  without `-f`/`-a` (pid and name), `ps -axo pid,ppid,stat,etime,comm` (any\n  `-o` list without an argument column), and the masked listing\n  `python3 <reader> --ps [filter]`.\n- **Links and moves.** `ln`, `ln -s`, `cp -l`/`-s` of a listed file, and `mv`\n  from or onto a listed path. The whole command is judged before any of it\n  runs, so a link made in it is invisible to a later read: every name this\n  command links (or copies a listed file to) is an alias, and reading it later\n  in the same command is refused.\n- **A file it can't name.** A printing command whose file is only known at\n  run time (`f=$(grep -l ...); cat \"$f\"`, xargs input, `while read f`) is\n  refused: fail-closed. The refusal says to run the lookup first and name the\n  file literally. Globs, `~`, `$HOME`, inherited environment variables,\n  variables the command assigns itself (`F=x.md; cat \"$F\"`), `for f in a b`\n  lists, `cd` targets, and `find -name '*.ts' -exec head {} +` (a name pattern\n  that can't match a listed file, outside secret folders) are resolved. For\n  `find ... -exec <printer>`, a literal listed name (`-name .mcp.json`) is\n  refused outright; a wildcard filter is checked against the real tree: the\n  start folders are walked (every depth, case-folded matching, symlinks\n  judged by their target) and the command is refused if any matching file is\n  listed, so `-name '*.bak-review'` meets `.mcp.json.bak-review`. A pattern\n  can't be proved disjoint from the list in the abstract (`.env.*` and the\n  `.bak-*` backup suffix absorb any extension), which is why the tree is\n  walked. Over 1.5 s or 200,000 entries, character classes and escapes fail\n  closed.\n- **Commandless reads.** `$(< file)` substitutes the file's content and zsh\n  pages a bare `< file`, so `echo $(< .env)`, `cat <<< $(< .mcp.json)` and\n  `< ~/.claude.json` are judged like `cat`. Output-only redirects\n  (`> out.txt`) stay allowed.\n- **Anything over 32 KiB.** A command too large for the policy parser is\n  refused whatever it names (split it, or pass long content by file path);\n  git-guardian refuses those too.\n- **A recursive search into a secret folder** (`grep -r`, `rg`, content-mode\n  Grep) that prints lines, including a symlink into that folder. Content-mode\n  Grep over a directory enumerates with `rg --files --hidden --no-follow`,\n  excludes `.git`, `.svn`, `.hg`, `.bzr`, `.jj` and `.sl`, and uses Claude's\n  whitespace/comma glob splitting (brace alternations stay together) and type.\n  Any listed candidate refuses the search regardless of the content pattern.\n  Resolution tries PATH, Claude's embedded rg (`CLAUDE_CODE_EXECPATH` with\n  argv0 `rg`), Homebrew locations, then vendored rg under Claude's install.\n  Without rg, a bounded Python superset walk includes hidden and gitignored\n  files, ignores glob/type filters, prunes those six VCS dirs and skips links.\n  Clean trees allow on either path. Enumeration fails closed after 2 seconds,\n  40,000 entries or 2 MiB of names, or on a tool error. Brace/class and\n  specimen pre-checks apply only when the path is not a directory.\n- **A secret helper or token printer**, whose stdout is a stored credential:\n  - `claude-proxy-token` (the `apiKeyHelper`);\n  - GitHub CLI: `gh auth token` (any flags), `gh auth status -t` /\n    `--show-token`;\n  - AWS CLI: `aws configure get <key>` where the key names a secret\n    (`aws_secret_access_key`, `aws_session_token`, anything matching\n    `secret_var_re`: token, secret, password, api key, credential...), and\n    `aws configure export-credentials` (any format);\n  - Vercel CLI: `vercel env pull` / `vc env pull` written to stdout\n    (`/dev/stdout`, `/dev/stderr`, `/dev/fd/N`, `-`).\n\n  Refused through every wrapper and shape the helper rule covers: `env`,\n  `sudo`, `timeout`, `command`, `exec`, `VAR=x` prefixes, `$(...)`,\n  backticks, `<(...)`, pipes, `bash -c`, heredocs and here-strings fed to a\n  shell, `eval`, `find -exec`, package runners (`npx`, `bunx`, `pnpm dlx`,\n  `bun x`), and inline interpreter code that runs one\n  (`subprocess.run(['gh', 'auth', 'token'])`). A deciding word known only at\n  run time fails closed: xargs/find/parallel input (`xargs -I % gh auth %`,\n  `{}`, `::: token`), an unset or many-valued variable, `{a..z}`. The shell's\n  own expansions are applied first: brace expansion (`gh {auth,token}`),\n  word splitting of a variable (`S=\"auth token\"; gh $S`, and `$S` as the\n  command itself; once the command names `IFS` anywhere, a variable's words\n  are run-time words), globs (`/dev/std?ut`). An option the guard doesn't know is\n  read both ways, as a flag and as taking the next word, so an AWS CLI prefix\n  (`aws --prof dev configure get ...`) or a future option can't shift the\n  subcommand. Inline code is read by its exec calls: the program and argv\n  come from the call's literals across line breaks and at any distance, a\n  non-literal element is a run-time word, and the call is judged as the\n  shell would run it, so `run(['grep', 'gh auth token', 'README.md'])` is a\n  grep and allowed. Calls without parentheses count (Ruby/Perl\n  `system \"gh\", \"auth\", \"token\"`), and Ruby/Perl/PHP backticks, `%x{}` and\n  `qx{}` run their text as shell (in node, deno and bun a backtick is a\n  template string), as does a Perl `qw()` list given to an exec name. Code that reaches an exec call without a literal program\n  (`run(cmd)`, `getattr(subprocess, 'run')`), or imports exec names under\n  other names (`from subprocess import run as r`, `import subprocess as sp`,\n  `const {execSync: e} = require('child_process')`, `__import__`), has every\n  literal list and string judged as a command it may run. `gh auth status --show-token=false`\n  (or `-t=false`) shows no token and is allowed. The refusal names\n  the CLI and points at the per-command load:\n  `( set -a; . ~/.config/golems/<name>.env; set +a; <command> )`.\n  Still allowed: `gh auth status` without `-t`, `gh auth login`/`refresh`/\n  `switch`, `aws configure get region`/`output`/`aws_access_key_id`,\n  `aws configure list` (the AWS CLI reference shows it masking keys to\n  `****************ABCD`), `aws configure set`, and `vercel env pull\n  [file]`, which writes a file. An existing `.env.local` named as that file\n  is a listed operand, so the generic operand rule refuses it.\n- **The keychain:** `security find-generic-password` / `find-internet-password`\n  with `-w` or `-g`, and `security dump-keychain`.\n- **Environment dumps, in any form or pipeline, no exceptions:** `env` with no\n  command (`env -0` too), `printenv` (any argument), `export` bare or `-p`,\n  bare `set`, `declare`/`typeset` bare or with `-p`/`-x`, `compgen -e`;\n  `echo`/`printf`/`launchctl getenv` of a secret-named variable; `ps -E`,\n  `ps e`, `ps eww`; `launchctl print|export|procinfo`; `/proc/*/environ`.\n  `env NAME=value cmd` (env as a wrapper) still runs. Variable names only?\n  Use a script file.\n- **Inline interpreter code that touches the environment at all.** For\n  python, node, ruby, perl, php, deno, bun, osascript and the rest: inline\n  code in any spelling (`-c`/`-e`, clustered `-Ic`/`-sc`, attached `-cCODE`,\n  `--eval=CODE`, `-p`, `-r`, `deno eval`, `-`, a heredoc or here-string with\n  no script file) is refused if it references `os.environ`, `environ`,\n  `getenv`, `process.env`, `ENV`, `%ENV`, `Deno.env`, `Bun.env`, AppleScript\n  `system attribute` / `do shell script`, Swift `ProcessInfo`/`.environment`,\n  Scala `sys.env`, or Tcl `$env(`, `env(`,\n  `array get env`, `parray env`. The same goes for awk-family `ENVIRON` and\n  jq/yq `env`, `$ENV`, `strenv` (a `.env` field is fine). Code piped on stdin\n  into any interpreter or shell (`echo 'puts $env(K)' | tclsh`,\n  `echo printenv | sh`, `cat <<EOF | node`) is inline code too; a variable in\n  it means the code only exists at run time, so it is refused. Output of\n  another command piped in (`cat tool.py | python3`) counts as a script file.\n  A heredoc or here-string fed to any shell, `eval`'s arguments and\n  `source /dev/stdin <<EOF` are judged as shell text; `source <(...)` is\n  refused. `busybox`/`toybox <applet>` is judged as the applet.\n  No name matching: aliases (`e=os.environ; print(e)`) leave nothing to match. It is\n  also refused if it names a listed path, opens a listed name\n  (`open('.env')`) or runs the helper. Code that needs a key belongs in a\n  script file; `( set -a; . x.env; set +a; python3 tool.py )` keeps working.\n\n## The masked reader\n\n```bash\npython3 ~/.claude/hooks/secret-read-guard/scripts/masked-read.py <file>\n```\n\nExactly that argv: `python3 <reader> <files>`. Any interpreter option\n(`-I`, `-X`, `-c`, `-m`, `-W`...) or other shape, direct execution included,\nis not exempt. It prints the file's structure with every value replaced by\n`<redacted len=N sha=xxxxxxxx>` (JSON, YAML, env and TOML aware; unknown\nformats print key names only; comments are dropped). Equal values share a\nsha, so two files can be compared without showing either.\n\nMCP configs stay auditable: inside any JSON `mcpServers` object, server\nnames and plain fields (`command`, `args`, `type`, `url`, `cwd`, numbers)\nprint as they are, while everything under `env` and `headers`, any field\nwhose key names a credential (token, secret, password, api key, auth,\ncookie...), the whole argv element after a credential-named flag in `args`\n(even one starting with `-`), the whole value of a credential-named\n`name=value` / `Name: value` element (spaces included), URL passwords,\nquery values whose percent-decoded name names a credential (`api%5Fkey`),\nexplicit `Bearer`/`Basic`/`Token` values at any length, and strings with a\ncredential shape (`sk-`, `ghp_`, `sbp_`, `xox*-`, `AKIA`, JWTs, long random\ntokens) are redacted. Once inside `env`, `headers` or a credential-named key,\nevery descendant is redacted; a `mcpServers` nested there never becomes\nreadable. A `.claude.json` prints only its non-empty `mcpServers` objects,\nkeyed by path (`projects > /repo > mcpServers`); its other keys hold\nhistory and account data.\n\n```bash\npython3 ~/.claude/hooks/secret-read-guard/scripts/masked-read.py --ps [filter...]\n```\n\nprints `pid ppid command` for every process, with the same credential shapes\nredacted in each command line. A flattened command line has lost its argv\nboundaries, so from the first credential marker on (a dash-flag naming a\ncredential, `NAME=` / `Name:` naming one, or `Bearer`/`Basic`) the rest of\nthe line is redacted whole: a dash-leading, quoted or spaced value can't be\ntold apart from the next argument. Filters are case-insensitive substrings\nmatched against the redacted line, so a filter can't probe a hidden value.\nShapes are a heuristic: a key with no recognizable shape, passed positionally\nafter a flag whose name doesn't say credential, still prints. Prefer the pid\nand name forms when they answer the question.\n\nThe guard exempts exactly this file (by real path), not a look-alike. The refusal message names\nthe reader's path.\n\n## Allowed\n\n`ls`, `stat`, `test -f`, `wc -c`, `shasum`, `chmod`, `grep -c`, `jq 'keys'`,\n`. file.env` / `source` with a script or binary after it (the sanctioned way\nto use a key), `env NAME=value cmd`,\n`cp x.env x.env.bak-<date>`, reading `.env.example`, `jq '.mcpServers | keys'\n.mcp.json`, `pgrep -x`/`-f`/`-l` (without `-f` and `-l` together, and without\n`-a`), `ps -axo pid,ppid,stat,etime,comm`, and every command that names no\nlisted file.\n\n## Known limits\n\n**This guard is a speed bump plus an audit trail, not a sandbox.** It parses\nshell text and cannot enumerate every interpreter, applet, encoding or\nindirection an agent could use to read a file or the environment. The primary\ncontrol is keeping secrets out of agent-readable files: the keyout lane's\n`apiKeyHelper` plus the macOS keychain. Treat a refusal as a nudge toward the\nmasked reader or a script file, and a pass as \"no known shape matched\", never\nas proof that nothing leaked.\n\nSpecific gaps known today:\n\n- Other process viewers that print command lines (`pstree`, `htop`,\n  `procs`, `sysctl kern.procargs2`) are not parsed; `ps` and `pgrep` cover\n  the shapes seen in transcripts. The `ps` parser judges macOS and procps\n  spellings and fails closed on run-time input, but an exotic option spelling\n  it misreads can still pass. It also over-refuses a few harmless forms\n  (`ps -axo pid,comm -X`, `ps -axo pid,args -c`); use a plain `-o` list.\n- The find walk sees the tree as it is when the hook runs; a file created\n  between the check and the run is not seen (the same race content Grep\n  has). A start folder too big to walk inside the bound is refused; name a\n  narrower folder.\n\n- Token printers are matched by CLI name and subcommand. A `gh alias` or\n  shell alias for `auth token`, a renamed binary, a command name only known\n  at run time (`$CLI auth token`, `xargs -I % %`, `sh -c \"$CODE\"`,\n  `run([cmd, 'auth', 'token'])`), an argv built across statements\n  (`a = ['gh']; a += ['auth', 'token']`), and other credential-printing\n  subcommands (`aws sts get-session-token`, `aws ecr get-login-password`,\n  `git credential fill`, `gh auth git-credential get`) are not covered.\n- Interpreter **scripts** (`python3 tool.py`) are not read; only their operands\n  and inline code are checked. Languages with only file runners (`go run`)\n  are the same.\n- Shell text is judged with bash meanings: fish's `set -x` / `set --show`\n  list exported variables there, but `set -x` is tracing in bash, so it is\n  not refused. Paths built at run time in code\n  (`os.path.join(home, \".codex\", \"auth.json\")`) are out of reach.\n- `source x.env && echo \"$VAR\"` is caught only when the variable name looks\n  secret (`token`, `secret`, `password`, `api_key`, `credential`...).\n- Bash recursive searches inside ordinary repos are not walked; `rg` skips\n  hidden files by default, `grep -r` does not. Directory content-Grep now\n  checks hidden candidates with Claude's rg flags and retains rg's ignore\n  rules. Without rg the superset walk may deny a glob/type-filtered search\n  because it also checks ignored or excluded files. Repos over the enumeration\n  cap refuse content Grep; use a narrower path. Filesystem changes between\n  the check and the actual search remain a TOCTOU race.\n- Editing a listed file needs a path that never prints it: Claude's Edit tool\n  needs a Read first (refused), and inline code that opens the file is\n  refused. Use a script file or the tool that owns the file.\n- These limits are why the keyout lane also takes secrets out of readable\n  files. This guard narrows the accident; it is not a sandbox.\n\n## Measured\n\nReplaying distinct real Bash commands from local Claude transcripts (scratch\nHOME, no real file read): round 0, 369 of 25,702 refused (1.44%); round 1\n(stricter env, sed and inline-code rules), 379 of 24,904 (1.52%); round 2\n(final class rules: any env reference in inline code, no env-dump\nexceptions), 431 of 24,892 (1.73%); round 3 (awk/jq/AppleScript/Tcl env\nreads, piped stdin code), 432 of 24,880 (1.74%). About 60% of refusals name a file only at\nrun time; most of the rest touch a listed file or the environment. Hook median\n81 ms.\n\n## Wiring\n\n### MCP result warnings\n\nPostToolUse (`mcp__.*`, Claude and Codex) scans `tool_response` strings.\nClaude also registers PostToolUseFailure (`mcp__.*`) to scan the root `error`\nfield when an MCP tool returns an error result. Both events scan strings,\nnested JSON and MCP text blocks with the same provider formats and placeholder\nexceptions. This detects a value that already arrived; it does not prevent,\nhide or block the result. Feedback names only the format and tool, asks the\nagent not to reuse or repeat the value, and tells it to notify its lead for\nowner rotation. The same ledger receives `{ts, tool, kind, input_sha256,\nrule: \"mcp-result-value\"}`; errors receive `rule: \"parse-error\"`, `kind: null`.\nIf the tool name cannot be confirmed, detection still warns and records the\nformat with tool `<unknown MCP tool>`, alongside a parse-error row.\nNo value, result text or user field name is logged. Inspection uses the shared\n4 MiB, 64-depth and 100,000-node caps; oversized input scans only its first\n4 MiB and logs a parse-error too. Its hash covers that inspected prefix (the\nwhole envelope when within the cap). Nested JSON decoded from a text block\nis re-scanned against the same byte budget, so that shape has an effective\nlimit of about 2 MiB. Uninspected tails may contain values. Values split\nacross content blocks, base64-encoded values and URL-encoded values are not detected.\nThe separate warning-only hook fails open. Codex registration requires native\nhook trust; source/subprocess tests do not prove installed delivery.\n\nClaude: PreToolUse on every tool (`*`), fail-closed launcher with the existing\n5-second timeout (installer watchdog: 4 seconds).\nCodex 0.171: native `PreToolUse` hook on `^Bash$` through\n`scripts/hooks/codex-policy-hook.py` (Codex has no Read tool; shell is its\nread path). Codex runs a new hook only after the owner trusts it from plain\n`codex` via `/hooks`. Each denial appends `ts`, `input_sha256` and `rule` to\n`~/.claude/logs/secret-read-guard-ledger.jsonl` (override:\n`SECRET_READ_GUARD_LEDGER`), never the command text.\n",
+      "evalCount": 0,
+      "assertionCount": 0,
+      "hasFixtures": false,
+      "evals": [],
+      "workflows": [],
+      "lastModified": "2026-12-12"
     },
     "session-handoff": {
       "name": "session-handoff",
