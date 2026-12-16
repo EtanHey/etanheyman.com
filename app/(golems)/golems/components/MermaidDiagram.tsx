@@ -12,6 +12,7 @@ mermaid.initialize({
     primaryColor: "#c4783c",
     primaryTextColor: "#f0ebe0",
     primaryBorderColor: "#a89078",
+    edgeLabelBackground: "#1a1816",
     lineColor: "#a89078",
     secondaryColor: "#1a1816",
     tertiaryColor: "#0d0d0d",

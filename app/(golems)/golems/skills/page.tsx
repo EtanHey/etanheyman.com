@@ -62,7 +62,7 @@ export default function SkillsIndexPage() {
         {skills.length} reusable Claude Code skills. Click any skill for docs,
         eval status, and install prompt.
       </p>
-      <p className="mb-6 text-sm text-[#8b7355]">
+      <p className="mb-6 text-sm text-[#b09a7a]">
         Looking for retired tools and foundational loops?{" "}
         <Link
           href="/golems/docs/heritage/ralph"

@@ -12,7 +12,7 @@ function TypeBadge({ type }: { type?: string }) {
   if (!type) return null;
 
   return (
-    <span className="rounded-sm border border-[#e5950026] px-1.5 py-0.5 text-[0.6rem] leading-none font-semibold tracking-wide text-[#8b7355] uppercase">
+    <span className="rounded-sm border border-[#e5950026] px-1.5 py-0.5 text-[0.6rem] leading-none font-semibold tracking-wide text-[#b09a7a] uppercase">
       {type}
     </span>
   );

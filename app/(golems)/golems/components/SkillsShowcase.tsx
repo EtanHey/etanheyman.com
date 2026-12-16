@@ -417,7 +417,7 @@ function FeaturedSkill() {
           <span className="block h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
           <span className="block h-2.5 w-2.5 rounded-full bg-[#28c840]" />
         </div>
-        <span className="flex-1 text-center font-mono text-[0.72rem] text-[#666]">
+        <span className="flex-1 text-center font-mono text-[0.72rem] text-[#b0a89c]">
           golems-cli skills install
         </span>
         <div className="w-12" />
