@@ -52,7 +52,7 @@ export default function SkillPageTabs({
     <div>
       {/* Tab navigation — sticky below header */}
       <div
-        className="sticky top-12 z-10 -mx-4 mb-6 flex gap-1 border-b border-[#e5950020] bg-[#0c0b0a]/95 px-4 backdrop-blur-sm md:-mx-6 md:px-6"
+        className="sticky top-12 z-10 -mx-4 mb-6 flex flex-wrap gap-1 border-b border-[#e5950020] bg-[#0c0b0a]/95 px-4 backdrop-blur-sm md:-mx-6 md:px-6"
         role="tablist"
         aria-label="Skill content"
       >
@@ -65,7 +65,7 @@ export default function SkillPageTabs({
             aria-controls={`panel-${entry.id}`}
             onClick={() => setActiveTab(i)}
             type="button"
-            className={`relative min-h-[44px] px-4 py-3 text-sm font-medium transition-colors ${
+            className={`relative min-h-[44px] px-2 py-3 text-xs sm:px-4 sm:text-sm font-medium transition-colors ${
               i === safeActive
                 ? "text-[#e59500] after:absolute after:right-0 after:bottom-[-1px] after:left-0 after:h-0.5 after:bg-[#e59500]"
                 : "text-[#b0a89c] hover:text-[#c0b8a8]"
