@@ -580,7 +580,7 @@ function HomepageHero() {
                 {p.description}
               </p>
               <div
-                className="mt-3 text-[0.72rem] font-medium opacity-0 transition-opacity group-hover:opacity-100"
+                className="mt-3 text-[0.72rem] font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                 style={{ color: p.color }}
               >
                 Visit site &rarr;
