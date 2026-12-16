@@ -41,7 +41,7 @@ export async function generateMetadata({
   params: Promise<{ name: string }>;
 }) {
   const { name } = await params;
-  const skill = skills[name];
+  const skill = Object.hasOwn(skills, name) ? skills[name] : undefined;
   if (!skill) return { title: "Skill Not Found" };
   return {
     title: `${skill.command} — Golem Skill`,
@@ -196,7 +196,7 @@ export default async function SkillDetailPage({
   params: Promise<{ name: string }>;
 }) {
   const { name } = await params;
-  const skill = skills[name];
+  const skill = Object.hasOwn(skills, name) ? skills[name] : undefined;
   if (!skill) notFound();
 
   const catColors = CATEGORY_COLORS[skill.category] || CATEGORY_COLORS.Other;
