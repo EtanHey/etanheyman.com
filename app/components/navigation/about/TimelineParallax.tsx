@@ -32,7 +32,7 @@ const BRAND_LIGHT = "#3B9FFF";
 // Timeline data - ordered from newest to oldest
 const timelineData = [
   {
-    period: "08/2024-TODAY",
+    period: "08/2024-2026",
     title:
       "AI/Full-Stack Engineer • Cantaloupe AI - New Orleans, LA/Denver, CO",
     description:
