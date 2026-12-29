@@ -25,6 +25,7 @@ import { TerminalShowcase } from "./components/TerminalShowcase";
 import { ClaudeUIMockup } from "./components/ClaudeUIMockup";
 import { getTerminalShowcaseData } from "./terminal-showcase-config";
 import { highlightCode } from "@/lib/highlight";
+import { ProjectHeading } from "@/app/components/ProjectTransition";
 
 const PROJECT_DESCRIPTIONS: Record<string, string> = {
   // AIDEV-NOTE: VoiceLayer copy is pending Etan's decision.
@@ -170,7 +171,7 @@ export default async function ProjectPage({
             </div>
           )}
 
-          <div className="flex-1">
+          <ProjectHeading>
             <h1 className="mb-3 font-[Nutmeg] text-[30px] leading-[1.1] font-bold text-white md:text-[52px]">
               {project.title}
             </h1>
@@ -242,7 +243,7 @@ export default async function ProjectPage({
                 </a>
               )}
             </div>
-          </div>
+          </ProjectHeading>
         </div>
       </section>
 

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Project } from "@/lib/projects";
 import { cn } from "@/lib/utils";
+import { rememberProject, useProjectPanel } from "./ProjectTransition";
 
 interface ProjectCardProps {
   project: Project;
@@ -230,6 +231,7 @@ function ProjectCardBase({
   className = "",
 }: ProjectCardBaseProps) {
   const [isHovering, setIsHovering] = useState(false);
+  const panel = useProjectPanel("card", setIsHovering);
 
   const accent = ACCENT_STYLES[getProjectAccent(project)];
   const previewImage = project.previewImage;
@@ -256,6 +258,8 @@ function ProjectCardBase({
     <Link
       href={`/projects/${project.slug || project.id}`}
       className="group/card block"
+      prefetch={isHovering || priority ? true : null}
+      onClick={rememberProject}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
       onFocus={() => setIsHovering(true)}
@@ -345,6 +349,8 @@ function ProjectCardBase({
 
         {/* ---- Text panel ---- */}
         <div
+          ref={panel}
+          data-project-panel
           className={cn(
             "relative flex flex-1 flex-col bg-[#00003F]",
             isFeatured
@@ -354,6 +360,7 @@ function ProjectCardBase({
         >
           {/* Accent rail */}
           <div
+            data-project-accent
             className={cn(
               "absolute top-3 bottom-3 left-0 w-[3px] rounded-r-full transition-opacity duration-300",
               "opacity-60 group-hover/card:opacity-100",

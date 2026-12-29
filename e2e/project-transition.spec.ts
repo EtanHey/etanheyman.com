@@ -1,0 +1,74 @@
+import { expect, test } from "@playwright/test";
+import { installFixtureRoutes } from "./support/browser";
+
+for (const path of ["/", "/projects"]) {
+  test(`Back reverses the same project title from ${path} at halfway`, async ({
+    page,
+  }, testInfo) => {
+    await installFixtureRoutes(page, testInfo.project.use.baseURL);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    // Initial hydration can restore the top of the page after the load event.
+    // Establish the scrolled source only once that navigation has settled.
+    await page.goto(path, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    const card = page.locator('main a[href="/projects/brainlayer"]:has(h3)');
+    await card.evaluate((link) =>
+      link.scrollIntoView({ behavior: "instant", block: "center" }),
+    );
+    const before = await page.evaluate(() => ({
+      scroll: scrollY,
+      count: history.length,
+    }));
+    expect(before.scroll).toBeGreaterThan(0);
+
+    // Latch the real animations before their first paint. A timer can miss
+    // the whole transition when the browser is busy loading the route.
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        const layer = document.querySelector("[data-project-flight]");
+        if (!layer) return;
+        observer.disconnect();
+        for (const animation of document.getAnimations()) {
+          if (animation.id !== "project-panel") continue;
+          animation.pause();
+          animation.currentTime =
+            Number(animation.effect!.getTiming().duration) / 2;
+        }
+      });
+      observer.observe(document.body, { childList: true });
+    });
+    await card.click();
+    await expect(page).toHaveURL(/\/projects\/brainlayer$/);
+    expect(await page.evaluate(() => history.length)).toBe(before.count + 1);
+    const flight = page.locator("[data-project-flight]");
+    await expect(flight).toHaveCount(1);
+    const original = await flight.elementHandle();
+    const position = () =>
+      flight
+        .locator("[data-flight-title]")
+        .evaluateAll((parts) =>
+          parts
+            .filter((part) => getComputedStyle(part).opacity === "1")
+            .map((part) => part.getBoundingClientRect().toJSON()),
+        );
+    const halfway = await position();
+    expect(halfway).toHaveLength(1);
+
+    await page.goBack();
+    await expect(card).toBeVisible();
+    expect(await page.evaluate(() => scrollY)).toBe(before.scroll);
+    expect(await original!.evaluate((node) => node.isConnected)).toBe(true);
+    expect(await position()).toEqual(halfway);
+    const rate = await flight.evaluate((layer) => {
+      const [clock] = layer.getAnimations({ subtree: true });
+      for (const animation of document.getAnimations()) {
+        if (animation.id === "project-panel") animation.play();
+      }
+      return clock.playbackRate;
+    });
+    expect(rate).toBeLessThan(0);
+    await expect(flight).toHaveCount(0);
+    await expect(card.locator("h3")).toBeVisible();
+    expect(await page.evaluate(() => scrollY)).toBe(before.scroll);
+  });
+}
