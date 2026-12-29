@@ -563,9 +563,11 @@ export function ClaudeUIMockup({
           className="pointer-events-none absolute inset-0"
           style={{ color: ink }}
         >
-          <span className="absolute top-0 left-0 h-0.5 w-px origin-top-left bg-current opacity-0" />
-          <span className="absolute top-0 left-0 h-px w-0.5 origin-top-left bg-current opacity-0" />
-          <span className="absolute top-0 left-0 h-0.5 w-px origin-top-left bg-current opacity-0" />
+          {/* AIDEV-NOTE: Even the site's 0.01ms reduced-motion transition
+              paints the previous position for one frame. Only WAAPI owns these rules. */}
+          <span className="absolute top-0 left-0 h-0.5 w-px origin-top-left bg-current opacity-0 transition-none" />
+          <span className="absolute top-0 left-0 h-px w-0.5 origin-top-left bg-current opacity-0 transition-none" />
+          <span className="absolute top-0 left-0 h-0.5 w-px origin-top-left bg-current opacity-0 transition-none" />
         </div>
       </div>
 
