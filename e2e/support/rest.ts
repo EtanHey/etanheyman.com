@@ -1,5 +1,9 @@
 import { createServer } from "node:http";
-import type { Project, ProjectDB } from "../../lib/projects";
+import type {
+  Project,
+  ProjectDB,
+  ProjectJourneyStepDB,
+} from "../../lib/projects";
 import snapshot from "../fixtures/projects.json";
 
 // The inherited RSC snapshot serialized absent journey data as "$undefined".
@@ -26,7 +30,8 @@ export const rows = projects.map(
   }),
 );
 
-export function createFixtureServer() {
+// Opt in only in the gallery harness. Pinned page snapshots have no steps.
+export function createFixtureServer(journey: ProjectJourneyStepDB[] = []) {
   return createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
     if (req.method !== "GET") {
@@ -42,7 +47,15 @@ export function createFixtureServer() {
       res.writeHead(404).end();
       return;
     }
-    let data = url.pathname.endsWith("/projects") ? [...rows] : [];
+    if (url.pathname.endsWith("/project_journey_steps")) {
+      const filter = url.searchParams.get("project_id");
+      const steps = journey
+        .filter((step) => !filter || filter === `eq.${step.project_id}`)
+        .sort((a, b) => a.step_order - b.step_order);
+      res.end(JSON.stringify(steps));
+      return;
+    }
+    let data = [...rows];
     for (const key of ["id", "slug"] as const) {
       const filter = url.searchParams.get(key);
       if (filter?.startsWith("eq."))
@@ -60,4 +73,39 @@ export function createFixtureServer() {
     }
     res.end(JSON.stringify(single ? data[0] : data));
   });
+}
+
+export function gallerySteps(pictures: 0 | 1 | 3 = 3): ProjectJourneyStepDB[] {
+  const project = rows.find((row) => row.slug === "beili-photographer")!;
+  const shots = [
+    [
+      "Studio portrait",
+      "Start with a square portrait and check the crop on a narrow screen.",
+      "/images/me/Me1.png",
+    ],
+    [
+      "Choosing a sequence",
+      "Leave space between the two portraits for a short note.",
+      null,
+    ],
+    [
+      "A change of light",
+      "Keep the framing steady as the light and wardrobe change.",
+      "/images/me/Me2.png",
+    ],
+    [
+      "Wide artwork",
+      "Check that the entire wordmark fits, from the first letter to the last.",
+      "/img/projects/domica-logo.png",
+    ],
+  ] as const;
+  return shots.map(([title, description, image], i) => ({
+    id: `gallery-step-${i + 1}`,
+    project_id: project.id,
+    title,
+    description,
+    img_url: pictures === 3 || (pictures === 1 && i === 0) ? image : null,
+    step_order: i + 1,
+    created_at: project.created_at,
+  }));
 }

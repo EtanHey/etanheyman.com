@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import type { ProjectJourneyStep } from "@/lib/projects";
+import { JourneyViewer, type Selection } from "./JourneyViewer";
 
 export function JourneyTimeline({
   steps,
@@ -13,6 +14,10 @@ export function JourneyTimeline({
   accentColor: string;
   accentColorRgb: string;
 }) {
+  const thumbnails = useRef(new Map<string, HTMLButtonElement>());
+  const [selection, select] = useState<Selection | null>(null);
+  const pictures = steps.filter((step) => step.imgUrl);
+
   return (
     <div className="relative">
       {/* Vertical line */}
@@ -26,9 +31,22 @@ export function JourneyTimeline({
             index={index}
             accentColor={accentColor}
             accentColorRgb={accentColorRgb}
+            thumbnail={(button) => {
+              if (button) thumbnails.current.set(step.id, button);
+              else thumbnails.current.delete(step.id);
+            }}
+            select={select}
           />
         ))}
       </div>
+      {selection && pictures.some((step) => step.id === selection.id) && (
+        <JourneyViewer
+          selection={selection}
+          pictures={pictures}
+          thumbnails={thumbnails}
+          dismiss={() => select(null)}
+        />
+      )}
     </div>
   );
 }
@@ -38,43 +56,18 @@ function TimelineItem({
   index,
   accentColor,
   accentColorRgb,
+  thumbnail,
+  select,
 }: {
   step: ProjectJourneyStep;
   index: number;
   accentColor: string;
   accentColorRgb: string;
+  thumbnail: (button: HTMLButtonElement | null) => void;
+  select: (selection: Selection) => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [isVisible, setIsVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.15 },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   return (
-    <div
-      ref={ref}
-      className="flex gap-5 md:gap-9"
-      style={{
-        opacity: isVisible ? 1 : 0,
-        transform: isVisible ? "translateY(0)" : "translateY(16px)",
-        transition: `opacity 0.5s ease ${index * 80}ms, transform 0.5s ease ${index * 80}ms`,
-      }}
-    >
+    <div className="flex gap-5 md:gap-9">
       {/* Numbered dot */}
       <div className="relative z-10 flex-shrink-0">
         <div
@@ -98,12 +91,23 @@ function TimelineItem({
         <h3 className="mb-2 font-[Nutmeg] text-[17px] font-semibold text-white md:text-[20px]">
           {step.title}
         </h3>
-        <p className="max-w-[580px] font-[Nutmeg] text-[14px] font-light leading-relaxed text-white/55 md:text-[15px]">
+        <p className="max-w-[580px] font-[Nutmeg] text-[14px] leading-relaxed font-light text-white/55 md:text-[15px]">
           {step.description}
         </p>
         {step.imgUrl && (
-          <div
-            className="relative mt-5 h-[180px] w-full overflow-hidden rounded-xl md:h-[280px] md:max-w-[540px]"
+          <button
+            type="button"
+            ref={thumbnail}
+            aria-haspopup="dialog"
+            aria-label={`View ${step.title}`}
+            onClick={(event) =>
+              select({
+                id: step.id,
+                opener: event.currentTarget,
+                animate: event.detail > 0,
+              })
+            }
+            className="relative mt-5 block h-[180px] w-full cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:h-[280px] md:max-w-[540px]"
             style={{
               boxShadow: `0 0 30px rgba(${accentColorRgb}, 0.12)`,
             }}
@@ -112,9 +116,10 @@ function TimelineItem({
               src={step.imgUrl}
               alt={step.title}
               fill
+              sizes="100vw"
               className="object-cover"
             />
-          </div>
+          </button>
         )}
       </div>
     </div>

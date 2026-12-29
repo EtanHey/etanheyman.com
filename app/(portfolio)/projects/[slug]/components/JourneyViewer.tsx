@@ -1,0 +1,227 @@
+import Image from "next/image";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import type { ProjectJourneyStep } from "@/lib/projects";
+import { journeyMotion, swipeDirection } from "./journeyMotion";
+import styles from "./JourneyViewer.module.css";
+
+export type Selection = {
+  id: string;
+  opener: HTMLButtonElement;
+  animate: boolean;
+};
+
+type Props = {
+  selection: Selection;
+  pictures: ProjectJourneyStep[];
+  thumbnails: RefObject<Map<string, HTMLButtonElement>>;
+  dismiss: () => void;
+};
+
+export function JourneyViewer({
+  selection,
+  pictures,
+  thumbnails,
+  dismiss,
+}: Props) {
+  const [id, setId] = useState(selection.id);
+  const index = Math.max(
+    0,
+    pictures.findIndex((step) => step.id === id),
+  );
+  const picture = pictures[index];
+  const multiple = pictures.length > 1;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const image = useRef<HTMLImageElement>(null);
+  const surround = useRef<HTMLDivElement>(null);
+  const motion = useRef<ReturnType<typeof journeyMotion>>(undefined);
+  const closing = useRef(false);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+
+  function cancelMotion() {
+    motion.current?.cancel();
+    motion.current = undefined;
+  }
+
+  useLayoutEffect(() => {
+    const modal = dialog.current!;
+    const root = document.documentElement;
+    const { overflow, scrollbarGutter } = root.style;
+    if (innerWidth > root.clientWidth) root.style.scrollbarGutter = "stable";
+    root.style.overflow = "hidden";
+    modal.showModal();
+
+    if (selection.animate) {
+      motion.current = journeyMotion(
+        selection.opener,
+        image.current!,
+        surround.current!,
+        false,
+      );
+      motion.current?.finished(cancelMotion);
+    }
+
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    function settle() {
+      cancelMotion();
+      if (closing.current) modal.close();
+    }
+    window.addEventListener("resize", settle);
+    reduce.addEventListener("change", settle);
+    return () => {
+      window.removeEventListener("resize", settle);
+      reduce.removeEventListener("change", settle);
+      cancelMotion();
+      modal.close();
+      root.style.overflow = overflow;
+      root.style.scrollbarGutter = scrollbarGutter;
+      selection.opener.focus({ preventScroll: true });
+    };
+  }, [selection]);
+
+  function close(animate: boolean) {
+    if (!animate) {
+      dismiss();
+      return;
+    }
+    if (closing.current) return;
+    closing.current = true;
+    const target = thumbnails.current.get(id);
+    if (motion.current && target === selection.opener && target.isConnected) {
+      motion.current.reverse();
+    } else {
+      cancelMotion();
+      motion.current = journeyMotion(
+        target,
+        image.current!,
+        surround.current!,
+        true,
+      );
+    }
+    if (motion.current) motion.current.finished(dismiss);
+    else dismiss();
+  }
+
+  function change(direction: number) {
+    if (!multiple) return;
+    cancelMotion();
+    closing.current = false;
+    setId((current) => {
+      const position = pictures.findIndex((step) => step.id === current);
+      return pictures[
+        (position + direction + pictures.length) % pictures.length
+      ].id;
+    });
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="Journey photos"
+      className={styles.viewer}
+      onClose={(event) => {
+        if (!event.currentTarget.open) dismiss();
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        close(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          change(event.key === "ArrowLeft" ? -1 : 1);
+        } else if (event.key === "Tab") {
+          const buttons = Array.from(
+            event.currentTarget.querySelectorAll("button"),
+          );
+          const first = buttons[0];
+          const last = buttons[buttons.length - 1];
+          if (document.activeElement === (event.shiftKey ? first : last)) {
+            event.preventDefault();
+            (event.shiftKey ? last : first).focus();
+          }
+        }
+      }}
+    >
+      <div
+        ref={surround}
+        className={styles.surround}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) close(event.detail > 0);
+        }}
+      >
+        <button
+          type="button"
+          className={styles.close}
+          aria-label="Close photos"
+          onClick={(event) => close(event.detail > 0)}
+        >
+          <X aria-hidden size={22} />
+        </button>
+        <div className={styles.caption}>
+          {multiple && (
+            <button
+              type="button"
+              aria-label="Previous photo"
+              onClick={() => change(-1)}
+            >
+              <ChevronLeft aria-hidden />
+            </button>
+          )}
+          <div aria-live="polite" aria-atomic="true">
+            {multiple && (
+              <span>
+                {index + 1} / {pictures.length}
+              </span>
+            )}
+            {picture.title}
+          </div>
+          {multiple && (
+            <button
+              type="button"
+              aria-label="Next photo"
+              onClick={() => change(1)}
+            >
+              <ChevronRight aria-hidden />
+            </button>
+          )}
+        </div>
+      </div>
+      <div
+        className={styles.stage}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) close(event.detail > 0);
+        }}
+        onTouchStart={({ touches }) => {
+          touch.current =
+            touches.length === 1
+              ? { x: touches[0].clientX, y: touches[0].clientY }
+              : null;
+        }}
+        onTouchCancel={() => {
+          touch.current = null;
+        }}
+        onTouchEnd={({ changedTouches }) => {
+          const start = touch.current;
+          touch.current = null;
+          if (!start) return;
+          const dx = changedTouches[0].clientX - start.x;
+          const dy = changedTouches[0].clientY - start.y;
+          const direction = swipeDirection(dx, dy);
+          if (direction) change(direction);
+        }}
+      >
+        <Image
+          key={picture.id}
+          ref={image}
+          src={picture.imgUrl!}
+          alt={picture.title}
+          fill
+          sizes="100vw"
+          loading="eager"
+          draggable={false}
+        />
+      </div>
+    </dialog>
+  );
+}
