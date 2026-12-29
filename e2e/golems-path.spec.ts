@@ -217,7 +217,7 @@ test.describe("motion", () => {
         );
         await Promise.resolve();
         const animations = root.getAnimations({ subtree: true });
-        return [130, 310, 460, 540].map((ms) => {
+        return [130, 310, 420, 500].map((ms) => {
           for (const a of animations) {
             a.pause();
             a.currentTime = ms;

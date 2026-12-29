@@ -19,13 +19,14 @@
 .explorer[data-selected="cmuxLayer"] [data-product="cmuxLayer"] {
   --lit: 1;
   --reveal: inset(0%) stroke-box;
-  --leg: 260ms;
+  --leg: 220ms;
   --finish: 160ms;
   /* Each rim comes up across the last 40ms of travel and the next 40ms.
-     The frame closes the sequence at 540ms (620ms including hover). */
-  --arrival: 220ms;
-  --terminal: 380ms;
-  --frame: 460ms;
+     The frame closes the sequence at 500ms, so a card preview ends within
+     620ms of pointing even when its 80ms dwell misses a display frame. */
+  --arrival: 180ms;
+  --terminal: 340ms;
+  --frame: 420ms;
   --light: 80ms;
   --curve: var(--trace);
   --arrow: var(--ink);
