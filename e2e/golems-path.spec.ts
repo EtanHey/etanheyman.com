@@ -8,15 +8,15 @@ const connections = {
   },
   Memory: {
     product: "BrainLayer",
-    paths: ["M 505 70 L 595 70", "M 650 100 L 650 140"],
+    paths: ["M 505 70 L 595 70", "M 650 96 L 650 140"],
   },
   Orchestrate: {
     product: "cmuxLayer",
     paths: [
-      "M 450 100 L 450 150",
-      "M 370 195 L 310 230",
-      "M 450 210 L 450 230",
-      "M 530 195 L 590 230",
+      "M 450 96 L 450 150",
+      "M 414 202 L 300 232",
+      "M 450 202 L 450 232",
+      "M 486 202 L 590 232",
     ],
   },
 };
@@ -34,12 +34,12 @@ test.beforeEach(async ({ page, baseURL }) => {
   await expect(selector(page, "Voice")).toBeVisible();
 });
 
-async function checkRoute(page: Page, route: Route | null) {
+async function checkRoute(page: Page, route: Route | null, pinned = route) {
   const diagram = page.locator("main header svg[role=img]");
   for (const [label, { product }] of Object.entries(connections)) {
     await expect(selector(page, label as Route)).toHaveAttribute(
       "aria-pressed",
-      String(label === route),
+      String(label === pinned),
     );
     const card = page.locator("main header a").filter({ hasText: product });
     await expect(card).toHaveAttribute(
@@ -90,8 +90,164 @@ test("each key selects the right paths and card immediately, then toggles off", 
   }
 });
 
+test("the resting branches meet both box edges at each diagram size", async ({
+  page,
+}) => {
+  for (const width of [640, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const geometry = await page
+      .locator("main header svg[role=img]")
+      .evaluate((svg) => {
+        function box(label: string) {
+          const text = Array.from(svg.querySelectorAll("text")).find(
+            (t) => t.textContent === label,
+          )!;
+          // Read the box independently of the animated layer and its IDs.
+          const rect = Array.from(svg.querySelectorAll("rect"))
+            .filter(
+              (r) =>
+                r.compareDocumentPosition(text) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+            )
+            .at(-1)!;
+          return rect.getBoundingClientRect();
+        }
+        const source = box("cmuxLayer");
+        return ["test", "lint", "deploy"].map((name) => {
+          const target = box(name);
+          const path = svg.querySelector<SVGPathElement>("#pane-" + name)!;
+          const project = (length: number) =>
+            path.getPointAtLength(length).matrixTransform(path.getScreenCTM()!);
+          const start = project(0);
+          const end = project(path.getTotalLength());
+          return [
+            start.y - source.bottom,
+            Math.abs(start.x - source.x - source.width / 2) / source.width,
+            end.y - target.top,
+            end.x - target.x - target.width / 2,
+          ];
+        });
+      });
+    for (const [startGap, offset, endGap, centerGap] of geometry) {
+      expect(startGap).toBeCloseTo(0, 1);
+      expect(offset).toBeLessThan(0.39); // Stay inside the straight part of the rounded frame.
+      expect(endGap).toBeCloseTo(0, 1);
+      expect(centerGap).toBeCloseTo(0, 1);
+    }
+  }
+});
+
+test("a card previews after dwell or immediately on focus, without changing the chosen word", async ({
+  page,
+  isMobile,
+}) => {
+  const card = (product: string) =>
+    page.locator('main header a[data-product="' + product + '"]');
+  const memory = card("BrainLayer");
+  const voice = card("VoiceLayer");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await selector(page, "Orchestrate").press("Enter");
+  await memory.scrollIntoViewIfNeeded();
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
+  if (isMobile) {
+    await memory.dispatchEvent("pointerover", { pointerType: "touch" });
+    await page.clock.runFor(100);
+    await checkRoute(page, "Orchestrate");
+    await page.clock.resume();
+    await selector(page, "Voice").tap();
+    await checkRoute(page, "Voice");
+    return;
+  }
+
+  const explorer = page
+    .getByRole("group", { name: "Trace a connection" })
+    .locator("..");
+  const point = async (link: typeof memory) => {
+    const { x, y } = (await link.boundingBox())!;
+    await page.mouse.move(x + 30, y + 30);
+  };
+  await point(memory);
+  await page.clock.runFor(65);
+  await point(voice);
+  await page.clock.runFor(65);
+  await expect(explorer).toHaveAttribute("data-selected", "cmuxLayer");
+  await page.clock.runFor(25);
+  await expect(explorer).toHaveAttribute("data-selected", "VoiceLayer");
+  await checkRoute(page, "Voice", "Orchestrate");
+  await page.keyboard.press("Tab");
+  await expect(memory).toBeFocused();
+  await checkRoute(page, "Memory", "Orchestrate");
+  await page.mouse.move(5, 5);
+  await checkRoute(page, "Memory", "Orchestrate");
+  await page.keyboard.press("Shift+Tab");
+  await checkRoute(page, "Orchestrate");
+  await point(memory);
+  await page.clock.runFor(90);
+  await checkRoute(page, "Memory", "Orchestrate");
+  await page.mouse.move(5, 5);
+  await checkRoute(page, "Orchestrate");
+  await point(voice);
+  await page.clock.runFor(30);
+  await page.keyboard.press("Enter");
+  await page.clock.runFor(150);
+  await checkRoute(page, null);
+  await page.clock.resume();
+});
+
 test.describe("motion", () => {
   test.use({ reducedMotion: "no-preference" });
+  test("nodes light in travel order and the frame starts only after the final arrival", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const [route, first, last] of [
+      ["Orchestrate", "cmuxLayer", ["deploy", "lint", "test"]],
+      ["Memory", "BrainLayer", []],
+      ["Voice", "VoiceLayer", ["Claude Code"]],
+    ] as const) {
+      const frames = await selector(page, route).evaluate(async (button) => {
+        const root = button.closest("header")!;
+        const ink = getComputedStyle(button).color;
+        const card = root.querySelector(
+          'a[data-product="' + button.getAttribute("data-product") + '"]',
+        )!;
+        button.dispatchEvent(
+          new MouseEvent("click", { bubbles: true, detail: 1 }),
+        );
+        await Promise.resolve();
+        const animations = root.getAnimations({ subtree: true });
+        return [130, 310, 460, 540].map((ms) => {
+          for (const a of animations) {
+            a.pause();
+            a.currentTime = ms;
+          }
+          return {
+            nodes: Array.from(root.querySelectorAll("rect[data-node]"))
+              .filter((el) => getComputedStyle(el).stroke === ink)
+              .map((el) => el.getAttribute("data-node"))
+              .sort(),
+            remembered: getComputedStyle(
+              root.querySelector('text[data-product="BrainLayer"]')!,
+            ).fillOpacity,
+            border: getComputedStyle(card, "::after").opacity,
+          };
+        });
+      });
+      const origin = route === "Voice" ? ["You"] : [];
+      expect(frames[0].nodes).toEqual(origin);
+      expect(frames[1].nodes).toEqual([...origin, first].sort());
+      expect(frames[2].nodes).toEqual([...origin, first, ...last].sort());
+      if (route === "Memory") {
+        expect(frames[1].remembered).toBe("0.45");
+        expect(frames[2].remembered).toBe("1");
+      }
+      expect(frames.map((frame) => frame.border)).toEqual(["0", "0", "0", "1"]);
+      await selector(page, route).press("Space");
+      await checkRoute(page, null);
+    }
+  });
+
   test("a switch halfway down the main leg cancels every pending branch", async ({
     page,
   }) => {

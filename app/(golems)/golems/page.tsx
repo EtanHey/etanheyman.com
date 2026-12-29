@@ -183,6 +183,7 @@ function Connection({
   dash,
   down,
   branch,
+  afterNode,
   opacity = branch ? 0.25 : 0.4,
 }: {
   id: string;
@@ -191,6 +192,7 @@ function Connection({
   dash?: string;
   down?: boolean;
   branch?: boolean;
+  afterNode?: boolean;
   opacity?: number;
 }) {
   return (
@@ -202,7 +204,7 @@ function Connection({
         href={`#${id}`}
         strokeWidth={branch ? 2 : 2.5}
         data-down={down || branch || undefined}
-        data-branch={branch || undefined}
+        data-branch={branch || afterNode || undefined}
       />
     </g>
   );
@@ -243,13 +245,14 @@ function ConnectionDiagram() {
           d="M 305 70 L 395 70"
           stroke="#c0b8a8"
           opacity={0.3}
+          afterNode
         />
       </g>
       <g data-product="BrainLayer">
         <Connection id="memory-in" d="M 505 70 L 595 70" stroke="#e59500" />
         <Connection
           id="memory-recall"
-          d="M 650 100 L 650 140"
+          d="M 650 96 L 650 140"
           stroke="#e59500"
           branch
           dash="3 3"
@@ -258,25 +261,27 @@ function ConnectionDiagram() {
       <g data-product="cmuxLayer">
         <Connection
           id="panes-in"
-          d="M 450 100 L 450 150"
+          d="M 450 96 L 450 150"
           stroke="#6ab0f3"
           down
         />
+        {/* AIDEV-NOTE: Start inside the straight bottom edge (x 407–493)
+            and meet the top center of each pane in the same viewBox. */}
         <Connection
           id="pane-test"
-          d="M 370 195 L 310 230"
+          d="M 414 202 L 300 232"
           stroke="#6ab0f3"
           branch
         />
         <Connection
           id="pane-lint"
-          d="M 450 210 L 450 230"
+          d="M 450 202 L 450 232"
           stroke="#6ab0f3"
           branch
         />
         <Connection
           id="pane-deploy"
-          d="M 530 195 L 590 230"
+          d="M 486 202 L 590 232"
           stroke="#6ab0f3"
           branch
         />
@@ -285,6 +290,8 @@ function ConnectionDiagram() {
       {/* ── Nodes ── */}
       {/* You */}
       <rect
+        data-node="You"
+        data-product="VoiceLayer"
         x="40"
         y="48"
         width="65"
@@ -307,6 +314,8 @@ function ConnectionDiagram() {
 
       {/* VoiceLayer */}
       <rect
+        data-node="VoiceLayer"
+        data-product="VoiceLayer"
         x="195"
         y="44"
         width="110"
@@ -332,6 +341,8 @@ function ConnectionDiagram() {
 
       {/* Claude Code (center) */}
       <rect
+        data-node="Claude Code"
+        data-product="VoiceLayer"
         x="395"
         y="44"
         width="110"
@@ -365,6 +376,8 @@ function ConnectionDiagram() {
 
       {/* BrainLayer */}
       <rect
+        data-node="BrainLayer"
+        data-product="BrainLayer"
         x="595"
         y="44"
         width="110"
@@ -390,6 +403,8 @@ function ConnectionDiagram() {
 
       {/* cmuxLayer */}
       <rect
+        data-node="cmuxLayer"
+        data-product="cmuxLayer"
         x="395"
         y="150"
         width="110"
@@ -415,6 +430,8 @@ function ConnectionDiagram() {
 
       {/* Agent panes */}
       <rect
+        data-node="test"
+        data-product="cmuxLayer"
         x="270"
         y="232"
         width="60"
@@ -438,6 +455,8 @@ function ConnectionDiagram() {
       </text>
 
       <rect
+        data-node="lint"
+        data-product="cmuxLayer"
         x="420"
         y="232"
         width="60"
@@ -461,6 +480,8 @@ function ConnectionDiagram() {
       </text>
 
       <rect
+        data-node="deploy"
+        data-product="cmuxLayer"
         x="560"
         y="232"
         width="60"
@@ -506,6 +527,7 @@ function ConnectionDiagram() {
       />
       <polygon
         data-product="VoiceLayer"
+        data-branch
         points="393,70 387,66 387,74"
         fill="#c0b8a8"
         fillOpacity="0.4"
@@ -585,7 +607,7 @@ function HomepageHero() {
               href={p.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex flex-col rounded-xl border bg-[#14120e]/90 p-5 no-underline transition-all hover:translate-y-[-2px] hover:shadow-[0_8px_32px_rgba(229,149,0,0.08)]"
+              className="group flex flex-col rounded-xl border bg-[#14120e]/90 p-5 no-underline"
               style={{
                 borderColor: `${p.color}20`,
               }}
@@ -610,7 +632,7 @@ function HomepageHero() {
                 {p.description}
               </p>
               <div
-                className="mt-3 text-[0.72rem] font-medium opacity-0 transition-opacity group-hover:opacity-100"
+                className="mt-3 text-[0.72rem] font-medium opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:transition-none motion-safe:transition-opacity motion-safe:group-hover:delay-[80ms]"
                 style={{ color: p.color }}
               >
                 Visit site &rarr;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./ConnectionExplorer.module.css";
 
 const routes = {
@@ -10,6 +10,13 @@ const routes = {
 };
 
 type Product = keyof typeof routes;
+
+function cardAt(target: EventTarget | null) {
+  if (!(target instanceof Element)) return null;
+  const name =
+    target.closest<HTMLAnchorElement>("a[data-product]")?.dataset.product;
+  return name && Object.hasOwn(routes, name) ? (name as Product) : null;
+}
 
 // AIDEV-NOTE: The map and cards have different orders. Keep one selection
 // by product name across both layouts. The SVG and links stay server-rendered.
@@ -21,7 +28,18 @@ export default function ConnectionExplorer({
   children: ReactNode;
 }) {
   const [active, setActive] = useState<Product | null>(null);
+  const [hovered, setHovered] = useState<Product | null>(null);
+  const [focused, setFocused] = useState<Product | null>(null);
   const [instant, setInstant] = useState(false);
+  const dwell = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(dwell.current), []);
+
+  function cancelHover() {
+    window.clearTimeout(dwell.current);
+    setHovered(null);
+    // Restore a pinned route without replaying its entire trace.
+    if (hovered && active) setInstant(true);
+  }
 
   function control(product: Product) {
     return (
@@ -31,6 +49,8 @@ export default function ConnectionExplorer({
         data-product={product}
         aria-pressed={active === product}
         onClick={(event) => {
+          cancelHover();
+          setFocused(null);
           // Keyboard and assistive activation have no pointer click count.
           setInstant(event.detail === 0);
           setActive((previous) => (previous === product ? null : product));
@@ -57,8 +77,8 @@ export default function ConnectionExplorer({
   return (
     <div
       className={styles.explorer}
-      data-selected={active}
-      data-instant={instant}
+      data-selected={focused ?? hovered ?? active}
+      data-instant={focused !== null || instant}
     >
       <div
         role="group"
@@ -79,7 +99,46 @@ export default function ConnectionExplorer({
         </div>
       </div>
       <div className="mb-10 hidden sm:block">{diagram}</div>
-      <div className="mb-10 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3">
+      {/* AIDEV-NOTE: Preview never changes the pressed word. Keep keyboard
+          focus ahead of a parked pointer and ignore moves inside one link. */}
+      <div
+        className="mb-10 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3"
+        onPointerOver={(event) => {
+          const product = cardAt(event.target);
+          if (
+            !product ||
+            product === cardAt(event.relatedTarget) ||
+            event.pointerType === "touch" ||
+            !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+          )
+            return;
+          cancelHover();
+          dwell.current = window.setTimeout(() => {
+            setInstant(false);
+            setHovered(product);
+          }, 80);
+        }}
+        onPointerOut={(event) => {
+          const product = cardAt(event.target);
+          if (
+            event.pointerType === "touch" ||
+            !product ||
+            product === cardAt(event.relatedTarget)
+          )
+            return;
+          cancelHover();
+        }}
+        onPointerCancel={cancelHover}
+        onFocus={(event) => {
+          if (event.target.matches(":focus-visible")) {
+            setFocused(cardAt(event.target));
+          }
+        }}
+        onBlur={() => {
+          setFocused(null);
+          setInstant(true);
+        }}
+      >
         {children}
       </div>
     </div>
