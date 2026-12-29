@@ -8,62 +8,8 @@ import skillsManifest from "./lib/skills-manifest.json";
 
 /* ── Product cards data ────────────────────────────────────────── */
 
+// Same order as the diagram's columns, so each path ends above its card.
 const products = [
-  {
-    name: "BrainLayer",
-    tagline: "Persistent memory for AI agents",
-    description: `${golemsStats.brainlayer.chunksDisplay} chunks indexed. ${golemsStats.brainlayer.entitiesDisplay} KG entities. Search quality 2.6 → ${golemsStats.brainlayer.enrichmentQuality} after v2 prompt rewrite.`,
-    href: "https://brainlayer.etanheyman.com",
-    color: "#e59500",
-    icon: (
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 28 28"
-        fill="none"
-        aria-hidden="true"
-      >
-        <circle
-          cx="14"
-          cy="14"
-          r="12"
-          stroke="#e59500"
-          strokeWidth="1.5"
-          opacity="0.3"
-        />
-        <circle cx="14" cy="10" r="3" fill="#e59500" opacity="0.8" />
-        <circle cx="9" cy="17" r="2.5" fill="#e59500" opacity="0.6" />
-        <circle cx="19" cy="17" r="2.5" fill="#e59500" opacity="0.6" />
-        <line
-          x1="14"
-          y1="13"
-          x2="9"
-          y2="15"
-          stroke="#e59500"
-          strokeWidth="1"
-          opacity="0.4"
-        />
-        <line
-          x1="14"
-          y1="13"
-          x2="19"
-          y2="15"
-          stroke="#e59500"
-          strokeWidth="1"
-          opacity="0.4"
-        />
-        <line
-          x1="9"
-          y1="17"
-          x2="19"
-          y2="17"
-          stroke="#e59500"
-          strokeWidth="1"
-          opacity="0.3"
-        />
-      </svg>
-    ),
-  },
   {
     name: "VoiceLayer",
     tagline: "Voice I/O for AI agents",
@@ -168,6 +114,61 @@ const products = [
           stroke="#6ab0f3"
           strokeWidth="1.5"
           opacity="0.7"
+        />
+      </svg>
+    ),
+  },
+  {
+    name: "BrainLayer",
+    tagline: "Persistent memory for AI agents",
+    description: `${golemsStats.brainlayer.chunksDisplay} chunks indexed. ${golemsStats.brainlayer.entitiesDisplay} KG entities. Search quality 2.6 → ${golemsStats.brainlayer.enrichmentQuality} after v2 prompt rewrite.`,
+    href: "https://brainlayer.etanheyman.com",
+    color: "#e59500",
+    icon: (
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 28 28"
+        fill="none"
+        aria-hidden="true"
+      >
+        <circle
+          cx="14"
+          cy="14"
+          r="12"
+          stroke="#e59500"
+          strokeWidth="1.5"
+          opacity="0.3"
+        />
+        <circle cx="14" cy="10" r="3" fill="#e59500" opacity="0.8" />
+        <circle cx="9" cy="17" r="2.5" fill="#e59500" opacity="0.6" />
+        <circle cx="19" cy="17" r="2.5" fill="#e59500" opacity="0.6" />
+        <line
+          x1="14"
+          y1="13"
+          x2="9"
+          y2="15"
+          stroke="#e59500"
+          strokeWidth="1"
+          opacity="0.4"
+        />
+        <line
+          x1="14"
+          y1="13"
+          x2="19"
+          y2="15"
+          stroke="#e59500"
+          strokeWidth="1"
+          opacity="0.4"
+        />
+        <line
+          x1="9"
+          y1="17"
+          x2="19"
+          y2="17"
+          stroke="#e59500"
+          strokeWidth="1"
+          opacity="0.3"
         />
       </svg>
     ),

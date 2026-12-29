@@ -137,6 +137,28 @@ test("the resting branches meet both box edges at each diagram size", async ({
   }
 });
 
+test("the cards follow the diagram's columns from left to right", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const names = (css: string, attribute: string) =>
+    page.locator("main header " + css).evaluateAll(
+      (els, attribute) =>
+        els
+          .map((el) => ({
+            name: el.getAttribute(attribute)!,
+            x: el.getBoundingClientRect().x,
+          }))
+          .filter(({ name }) => name.endsWith("Layer"))
+          .sort((a, b) => a.x - b.x)
+          .map(({ name }) => name),
+      attribute,
+    );
+  const cards = await names("a[data-product]", "data-product");
+  expect(cards).toHaveLength(3);
+  expect(cards).toEqual(await names("rect[data-node]", "data-node"));
+});
+
 test("a card previews after dwell or immediately on focus, without changing the chosen word", async ({
   page,
   isMobile,
