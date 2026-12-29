@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
+  useId,
+  useLayoutEffect,
   useMemo,
+  useRef,
+  useState,
   type ReactNode,
 } from "react";
 import { Wrench, Check, ChevronDown, ChevronRight } from "lucide-react";
@@ -21,7 +21,7 @@ type ConversationMessage =
 interface ClaudeUIMockupProps {
   /** Accent color for tool calls and highlights */
   accentColor?: string;
-  /** Whether to autoplay the animation */
+  /** @deprecated The entire transcript is always visible. */
   autoplay?: boolean;
   /** Conversation script to render */
   messages?: ConversationMessage[];
@@ -61,101 +61,218 @@ const DEFAULT_MESSAGES: ConversationMessage[] = [
   },
 ];
 
-/* ── Typing hook ──────────────────────────────────────────── */
+type Reference = {
+  key: string;
+  term: string;
+  row: string;
+  offset: number;
+};
 
-function useTypewriter(text: string, speed: number, active: boolean) {
-  const [displayed, setDisplayed] = useState("");
-  const indexRef = useRef(0);
-  const rafRef = useRef<number>(0);
-  const lastTimeRef = useRef(0);
-
-  useEffect(() => {
-    if (!active) {
-      setDisplayed("");
-      indexRef.current = 0;
-      return;
-    }
-
-    // Check reduced motion preference
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (reducedMotion) {
-      setDisplayed(text);
-      return;
-    }
-
-    const step = (time: number) => {
-      if (!lastTimeRef.current) lastTimeRef.current = time;
-      const delta = time - lastTimeRef.current;
-
-      if (delta >= speed) {
-        lastTimeRef.current = time;
-        indexRef.current += 1;
-        setDisplayed(text.slice(0, indexRef.current));
-      }
-
-      if (indexRef.current < text.length) {
-        rafRef.current = requestAnimationFrame(step);
-      }
-    };
-
-    rafRef.current = requestAnimationFrame(step);
-
-    return () => {
-      cancelAnimationFrame(rafRef.current);
-      lastTimeRef.current = 0;
-    };
-  }, [text, speed, active]);
-
-  const done = displayed.length >= text.length;
-  return { displayed, done };
+function parts(text: string) {
+  return text.split(/(`[^`]+`)/g);
 }
 
-/* ── Inline code renderer ─────────────────────────────────── */
-
-function renderInlineCode(text: string, accentColor: string): ReactNode {
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, i) => {
-    if (part.startsWith("`") && part.endsWith("`")) {
-      return (
-        <code
-          key={i}
-          className="rounded px-1.5 py-0.5 font-mono text-[0.7rem] md:text-[0.73rem]"
-          style={{
-            color: accentColor,
-            backgroundColor: `${accentColor}12`,
-          }}
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
+// AIDEV-NOTE: The example is a transcript. A citation needs one whole,
+// literal match in the results preceding this answer, within this turn.
+function references(messages: ConversationMessage[]) {
+  const pairs: Reference[] = [];
+  let rows: { row: string; line: string }[] = [];
+  messages.forEach((message, i) => {
+    if (message.type === "user") rows = [];
+    if (message.type === "tool_result") {
+      message.lines.forEach((line, j) => rows.push({ row: i + "-" + j, line }));
     }
-    return <span key={i}>{part}</span>;
+    if (message.type !== "assistant") return;
+    const chunks = parts(message.text);
+    chunks.forEach((chunk, j) => {
+      if (j % 2 === 0 || chunks.indexOf(chunk) !== chunks.lastIndexOf(chunk))
+        return;
+      const term = chunk.slice(1, -1);
+      if (!term.trim()) return;
+      const hits: Reference[] = [];
+      for (const { row, line } of rows) {
+        for (
+          let at = line.indexOf(term);
+          at >= 0;
+          at = line.indexOf(term, at + 1)
+        ) {
+          const before = line.slice(0, at);
+          const after = line.slice(at + term.length);
+          if (
+            /[\p{L}\p{N}_$./-]$/u.test(before) ||
+            /^(?:[\p{L}\p{N}_$/-]|\.\w)/u.test(after)
+          )
+            continue;
+          hits.push({ key: i + "-" + j, term, row, offset: at });
+        }
+      }
+      if (hits.length === 1) pairs.push(hits[0]);
+    });
+    rows = [];
+  });
+  return pairs.filter(
+    (a) =>
+      !pairs.some(
+        (b) =>
+          a !== b &&
+          a.row === b.row &&
+          a.offset < b.offset + b.term.length &&
+          b.offset < a.offset + a.term.length,
+      ),
+  );
+}
+
+const travel = "cubic-bezier(0.77, 0, 0.175, 1)";
+const exit = "cubic-bezier(0.23, 1, 0.32, 1)";
+
+function fragment(node: Element | null) {
+  if (!node) return;
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  const rects = range.getClientRects();
+  if (rects.length === 1 && rects[0].width && rects[0].height) return rects[0];
+}
+
+function measure(root: HTMLElement) {
+  const source = root.querySelector("[data-source]");
+  const from = fragment(source);
+  const to = fragment(root.querySelector("button[aria-pressed=true] code"));
+  const result = source?.closest("[data-result]")?.getBoundingClientRect();
+  if (!from || !to || !result || to.bottom <= from.bottom) return;
+  const box = root.getBoundingClientRect();
+  const start = Math.round(from.bottom - box.top);
+  const end = Math.round(to.bottom - box.top);
+  // Stay just outside the column so even a flush-left answer stays legible.
+  const edge = Math.round(result.left - box.left) - 3;
+  if (edge < 0 || !box.width || !box.height) return;
+  const x = (left: number, top: number, width: number) =>
+    `translate(${left}px, ${top}px) scaleX(${width})`;
+  const y = (height: number) =>
+    `translate(${edge}px, ${start}px) scaleY(${height})`;
+  return [
+    {
+      start: x(from.right - box.left - 1, start, 1),
+      end: x(from.left - box.left, start, from.width),
+    },
+    { start: y(1), end: y(end - start) },
+    {
+      start: x(to.left - box.left, end, 1),
+      end: x(to.left - box.left, end, to.width),
+    },
+  ];
+}
+
+// AIDEV-NOTE: Reuse exactly three rules. Freeze the composited pose before
+// replacing an unfinished trace, and relocate only while a rule is invisible.
+function paint(
+  rules: HTMLElement[],
+  pose: ReturnType<typeof measure>,
+  animate: boolean,
+  phone: boolean,
+) {
+  const previous = rules.map((rule) => {
+    const style = getComputedStyle(rule);
+    return { transform: style.transform, opacity: Number(style.opacity) };
+  });
+  const clearing = previous.some((p) => p.opacity > 0);
+  const fade = clearing ? (phone && pose ? 70 : 110) : 0;
+  rules.forEach((rule, i) => {
+    rule.getAnimations().forEach((animation) => animation.cancel());
+    const target = pose?.[i];
+    const gutter = i === 1;
+    const rest = {
+      transform: target?.end ?? "none",
+      opacity: gutter || !target ? 0 : 1,
+    };
+    Object.assign(rule.style, rest);
+    if (!animate) return;
+
+    const old = previous[i];
+    if (!target || (phone && gutter)) {
+      if (old.opacity)
+        rule.animate([old, { ...old, opacity: 0 }], {
+          duration: 110,
+          easing: exit,
+        });
+      return;
+    }
+    const start = fade + (phone ? 0 : [0, 140, 400][i]);
+    const duration = phone ? 140 : fade + 540;
+    const frames: Keyframe[] = [];
+    if (fade)
+      frames.push(
+        { ...old, offset: 0, easing: exit },
+        { ...old, opacity: 0, offset: fade / duration },
+      );
+    const origin = { transform: phone ? target.end : target.start, opacity: 0 };
+    frames.push(
+      { ...origin, offset: fade / duration },
+      { ...origin, offset: start / duration, easing: travel },
+      {
+        transform: target.end,
+        opacity: 1,
+        offset: phone ? 1 : (start + (gutter ? 260 : 140)) / duration,
+        easing: exit,
+      },
+      { ...rest, offset: 1 },
+    );
+    rule.animate(frames, duration);
   });
 }
 
-/* ── Message components ───────────────────────────────────── */
+function useTrace(selected: string | null, messages: ConversationMessage[]) {
+  const transcript = useRef<HTMLDivElement>(null);
+  const animateNext = useRef(false);
+  useLayoutEffect(() => {
+    const root = transcript.current!;
+    const rules = Array.from(
+      root.querySelectorAll<HTMLElement>("[data-trace] > span"),
+    );
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const phone = window.matchMedia("(max-width: 639px)");
+    let last = "";
+    function update(animate: boolean) {
+      const pose = selected ? measure(root) : undefined;
+      const key = JSON.stringify([pose, reduced.matches, phone.matches]);
+      if (key === last) return;
+      last = key;
+      root.toggleAttribute("data-measured", Boolean(pose));
+      paint(
+        rules,
+        pose,
+        animate && !reduced.matches && (!selected || !!pose),
+        phone.matches,
+      );
+    }
+    update(animateNext.current);
+    animateNext.current = false;
+
+    const settle = () => update(false);
+    const observer = new ResizeObserver(settle);
+    observer.observe(root);
+    root
+      .querySelectorAll("[data-result], p")
+      .forEach((el) => observer.observe(el));
+    document.fonts.addEventListener("loadingdone", settle);
+    reduced.addEventListener("change", settle);
+    phone.addEventListener("change", settle);
+    return () => {
+      observer.disconnect();
+      document.fonts.removeEventListener("loadingdone", settle);
+      reduced.removeEventListener("change", settle);
+      phone.removeEventListener("change", settle);
+    };
+  }, [selected, messages]);
+  return { transcript, animateNext };
+}
 
 function UserMessage({
   text,
   accentColor,
-  typing,
-  onDone,
 }: {
   text: string;
   accentColor: string;
-  typing: boolean;
-  onDone: () => void;
 }) {
-  const { displayed, done } = useTypewriter(text, 30, typing);
-
-  useEffect(() => {
-    if (done && typing) onDone();
-  }, [done, typing, onDone]);
-
-  const content = typing ? displayed : text;
-
   return (
     <div className="flex gap-2 py-2">
       <span
@@ -165,15 +282,7 @@ function UserMessage({
         &gt;
       </span>
       <span className="font-mono text-xs text-[#e0e0e0] md:text-[0.76rem]">
-        {content}
-        {typing && !done && (
-          <span
-            className="ml-0.5 inline-block animate-[blink_1s_step-end_infinite]"
-            style={{ color: accentColor }}
-          >
-            |
-          </span>
-        )}
+        {text}
       </span>
     </div>
   );
@@ -183,35 +292,29 @@ function ToolCallBlock({
   name,
   params,
   accentColor,
-  visible,
 }: {
   name: string;
   params: Record<string, string>;
   accentColor: string;
-  visible: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
     <div
-      className="my-2 overflow-hidden rounded-lg transition-all duration-400"
+      className="my-2 overflow-hidden rounded-lg"
       style={{
         borderLeft: `2px solid ${accentColor}33`,
         backgroundColor: `${accentColor}06`,
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(6px)",
       }}
     >
       <button
         type="button"
+        aria-expanded={!collapsed}
         className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left transition-colors"
         style={{ backgroundColor: `${accentColor}08` }}
         onClick={() => setCollapsed(!collapsed)}
       >
-        <Wrench
-          className="h-3 w-3 shrink-0"
-          style={{ color: accentColor }}
-        />
+        <Wrench className="h-3 w-3 shrink-0" style={{ color: accentColor }} />
         <span
           className="font-mono text-[0.7rem] font-medium md:text-[0.73rem]"
           style={{ color: accentColor }}
@@ -226,7 +329,7 @@ function ToolCallBlock({
       </button>
 
       {!collapsed && (
-        <div className="px-4 pb-3 pt-1">
+        <div className="px-4 pt-1 pb-3">
           {Object.entries(params).map(([key, value]) => (
             <div
               key={key}
@@ -244,19 +347,24 @@ function ToolCallBlock({
 
 function ToolResultBlock({
   lines,
-  visible,
+  rowPrefix,
+  id,
+  pairs,
+  selected,
 }: {
   lines: string[];
-  visible: boolean;
+  rowPrefix: number;
+  id: string;
+  pairs: Reference[];
+  selected: string | null;
 }) {
   return (
     <div
-      className="my-2 overflow-hidden rounded-lg transition-all duration-400"
+      data-result
+      className="my-2 overflow-hidden rounded-lg"
       style={{
         borderLeft: "2px solid #28c84033",
         backgroundColor: "#28c84006",
-        opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(6px)",
       }}
     >
       <div
@@ -269,136 +377,74 @@ function ToolResultBlock({
         </span>
       </div>
 
-      <div className="px-4 pb-3 pt-1">
-        {lines.map((line, i) => (
-          <div
-            key={i}
-            className="font-mono text-[0.65rem] leading-relaxed text-[#94A3B8] md:text-[0.7rem]"
-          >
-            {line === "" ? "\u00A0" : line}
-          </div>
-        ))}
+      <div className="px-4 pt-1 pb-3">
+        {lines.map((line, i) => {
+          const row = rowPrefix + "-" + i;
+          const matches = pairs
+            .filter((pair) => pair.row === row)
+            .sort((a, b) => a.offset - b.offset);
+          const content: ReactNode[] = [];
+          let cursor = 0;
+          for (const pair of matches) {
+            const active = selected === pair.key;
+            content.push(
+              line.slice(cursor, pair.offset),
+              <span
+                key={pair.key}
+                data-source={active ? "" : undefined}
+                className={
+                  active
+                    ? "underline decoration-2 underline-offset-2 group-data-[measured]/transcript:no-underline"
+                    : undefined
+                }
+              >
+                {pair.term}
+              </span>,
+            );
+            cursor = pair.offset + pair.term.length;
+          }
+          return (
+            <div
+              key={i}
+              id={matches.length ? id + row : undefined}
+              className="font-mono text-[0.65rem] leading-relaxed text-[#94A3B8] md:text-[0.7rem]"
+            >
+              {content}
+              {line === "" ? "\u00A0" : line.slice(cursor)}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-function AssistantMessage({
-  text,
-  accentColor,
-  typing,
-  onDone,
-}: {
-  text: string;
-  accentColor: string;
-  typing: boolean;
-  onDone: () => void;
-}) {
-  const { displayed, done } = useTypewriter(text, 15, typing);
-
-  useEffect(() => {
-    if (done && typing) onDone();
-  }, [done, typing, onDone]);
-
-  const content = typing ? displayed : text;
-
-  return (
-    <div className="py-2">
-      <p className="text-[0.72rem] leading-relaxed text-[#c0c0c0] md:text-[0.78rem]">
-        {renderInlineCode(content, accentColor)}
-        {typing && !done && (
-          <span
-            className="ml-0.5 inline-block animate-[blink_1s_step-end_infinite]"
-            style={{ color: accentColor }}
-          >
-            |
-          </span>
-        )}
-      </p>
-    </div>
-  );
-}
-
-/* ── Main component ───────────────────────────────────────── */
-
 export function ClaudeUIMockup({
   accentColor = "#6366F1",
-  autoplay = true,
   messages = DEFAULT_MESSAGES,
 }: ClaudeUIMockupProps) {
-  // Phase tracks which message is currently animating
-  // -1 = not started, 0..N = message index, N+1 = all done
-  const [phase, setPhase] = useState(-1);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const hasStarted = useRef(false);
-
-  // Check reduced motion once
-  const reducedMotion = useMemo(() => {
-    if (typeof window === "undefined") return false;
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }, []);
-
-  // Start animation when element enters viewport
-  useEffect(() => {
-    if (!autoplay || hasStarted.current) return;
-
-    const el = containerRef.current;
-    if (!el) return;
-
-    if (reducedMotion) {
-      setPhase(messages.length);
-      hasStarted.current = true;
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !hasStarted.current) {
-          hasStarted.current = true;
-          // Small delay after becoming visible
-          setTimeout(() => setPhase(0), 400);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [autoplay, messages.length, reducedMotion]);
-
-  // Advance to next phase for non-typing messages (tool_call, tool_result)
-  useEffect(() => {
-    if (phase < 0 || phase >= messages.length) return;
-
-    const msg = messages[phase];
-    if (msg.type === "tool_call") {
-      // Tool call fades in, then advance after delay
-      const timer = setTimeout(() => setPhase((p) => p + 1), 1200);
-      return () => clearTimeout(timer);
-    }
-    if (msg.type === "tool_result") {
-      const timer = setTimeout(() => setPhase((p) => p + 1), 1400);
-      return () => clearTimeout(timer);
-    }
-  }, [phase, messages]);
-
-  const advancePhase = useCallback(() => {
-    setPhase((p) => p + 1);
-  }, []);
-
-  // Determine if all phases are done (reduced motion or played through)
-  const allDone = phase >= messages.length;
+  const id = useId();
+  const pairs = useMemo(() => references(messages), [messages]);
+  const [choice, setChoice] = useState<Reference | undefined>(() =>
+    messages === DEFAULT_MESSAGES
+      ? pairs.find((pair) => pair.term === "verifyToken()")
+      : undefined,
+  );
+  const selected =
+    pairs.find(
+      (pair) => choice && pair.key === choice.key && pair.term === choice.term,
+    )?.key ?? null;
+  const { transcript, animateNext } = useTrace(selected, messages);
+  const ink = `color-mix(in srgb, ${accentColor} 68%, white)`;
 
   return (
     <div
-      ref={containerRef}
       className="overflow-hidden rounded-xl shadow-[0_20px_60px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.03)]"
       style={{
         border: `1px solid ${accentColor}26`,
         backgroundColor: "#0d0d0d",
       }}
-      role="presentation"
+      role="group"
       aria-label="Claude Code conversation mockup showing BrainLayer MCP tool usage"
     >
       {/* ── Title bar ── */}
@@ -417,74 +463,110 @@ export function ClaudeUIMockup({
         <span className="flex-1 text-center font-mono text-[0.72rem] text-[#555]">
           Claude Code
         </span>
-        <span className="rounded bg-[#1a1a1a] px-1.5 py-0.5 font-mono text-[0.65rem] text-[#444]"
+        <span
+          className="rounded bg-[#1a1a1a] px-1.5 py-0.5 font-mono text-[0.65rem] text-[#444]"
           style={{ border: "1px solid #333" }}
         >
           opus-4.6
         </span>
       </div>
 
-      {/* ── Conversation content ── */}
-      <div className="space-y-1 p-4 md:px-5">
-        {messages.map((msg, i) => {
-          const isVisible = allDone || phase >= i;
-          const isTyping = !allDone && phase === i;
-
-          if (!isVisible) return null;
-
-          switch (msg.type) {
-            case "user":
-              return (
-                <UserMessage
-                  key={i}
-                  text={msg.text}
-                  accentColor={accentColor}
-                  typing={isTyping}
-                  onDone={advancePhase}
-                />
-              );
-            case "tool_call":
-              return (
-                <ToolCallBlock
-                  key={i}
-                  name={msg.name}
-                  params={msg.params}
-                  accentColor={accentColor}
-                  visible={isVisible}
-                />
-              );
-            case "tool_result":
-              return (
-                <ToolResultBlock
-                  key={i}
-                  lines={msg.lines}
-                  visible={isVisible}
-                />
-              );
-            case "assistant":
-              return (
-                <AssistantMessage
-                  key={i}
-                  text={msg.text}
-                  accentColor={accentColor}
-                  typing={isTyping}
-                  onDone={advancePhase}
-                />
-              );
-          }
-        })}
-
-        {/* Blinking cursor at the bottom when all done */}
-        {allDone && (
+      <div ref={transcript} className="group/transcript relative">
+        <div className="space-y-1 p-4 md:px-5">
+          {messages.map((msg, i) => {
+            switch (msg.type) {
+              case "user":
+                return (
+                  <UserMessage
+                    key={i}
+                    text={msg.text}
+                    accentColor={accentColor}
+                  />
+                );
+              case "tool_call":
+                return (
+                  <ToolCallBlock
+                    key={i}
+                    name={msg.name}
+                    params={msg.params}
+                    accentColor={accentColor}
+                  />
+                );
+              case "tool_result":
+                return (
+                  <ToolResultBlock
+                    key={i}
+                    rowPrefix={i}
+                    lines={msg.lines}
+                    id={id}
+                    pairs={pairs}
+                    selected={selected}
+                  />
+                );
+              case "assistant":
+                return (
+                  <div className="py-2" key={i}>
+                    <p className="text-[0.72rem] leading-relaxed text-[#c0c0c0] md:text-[0.78rem]">
+                      {parts(msg.text).map((part, j) => {
+                        if (j % 2 === 0) return <span key={j}>{part}</span>;
+                        const pair = pairs.find((p) => p.key === i + "-" + j);
+                        const code = (
+                          <code
+                            key={j}
+                            className="rounded px-1.5 py-0.5 font-mono text-[0.7rem] md:text-[0.73rem]"
+                            style={{
+                              color: pair ? ink : accentColor,
+                              backgroundColor: `${accentColor}12`,
+                            }}
+                          >
+                            {part.slice(1, -1)}
+                          </code>
+                        );
+                        if (!pair) return code;
+                        return (
+                          <button
+                            key={j}
+                            type="button"
+                            className={`cursor-pointer rounded underline decoration-dotted underline-offset-[3px] hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2 active:brightness-125 ${selected === pair.key ? "group-[:not([data-measured])]/transcript:decoration-solid group-[:not([data-measured])]/transcript:decoration-2" : ""}`}
+                            style={{ color: ink }}
+                            aria-label={`Trace ${pair.term} to its source`}
+                            aria-pressed={selected === pair.key}
+                            aria-describedby={id + pair.row}
+                            onClick={(event) => {
+                              animateNext.current = event.detail !== 0;
+                              setChoice(
+                                selected === pair.key ? undefined : pair,
+                              );
+                            }}
+                          >
+                            {code}
+                          </button>
+                        );
+                      })}
+                    </p>
+                  </div>
+                );
+            }
+          })}
           <div className="pt-1">
             <span
-              className="inline-block font-mono text-xs animate-[blink_1s_step-end_infinite]"
+              className="inline-block font-mono text-xs"
               style={{ color: accentColor }}
             >
               _
             </span>
           </div>
-        )}
+        </div>
+        <div
+          aria-hidden="true"
+          data-trace
+          className="pointer-events-none absolute inset-0"
+          style={{ color: ink }}
+        >
+          <span className="absolute top-0 left-0 h-0.5 w-px origin-top-left bg-current opacity-0" />
+          <span className="absolute top-0 left-0 h-px w-0.5 origin-top-left bg-current opacity-0" />
+          <span className="absolute top-0 left-0 h-0.5 w-px origin-top-left bg-current opacity-0" />
+        </div>
       </div>
 
       {/* ── Input bar ── */}
