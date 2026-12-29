@@ -152,7 +152,7 @@ test("a card previews after dwell or immediately on focus, without changing the 
   await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
   if (isMobile) {
     await memory.dispatchEvent("pointerover", { pointerType: "touch" });
-    await page.clock.runFor(100);
+    await page.clock.runFor(140);
     await checkRoute(page, "Orchestrate");
     await page.clock.resume();
     await selector(page, "Voice").tap();
@@ -168,30 +168,97 @@ test("a card previews after dwell or immediately on focus, without changing the 
     await page.mouse.move(x + 30, y + 30);
   };
   await point(memory);
-  await page.clock.runFor(65);
+  await page.clock.runFor(100);
   await point(voice);
-  await page.clock.runFor(65);
+  await page.clock.runFor(100);
   await expect(explorer).toHaveAttribute("data-selected", "cmuxLayer");
-  await page.clock.runFor(25);
+  await page.clock.runFor(30);
   await expect(explorer).toHaveAttribute("data-selected", "VoiceLayer");
   await checkRoute(page, "Voice", "Orchestrate");
-  await page.keyboard.press("Tab");
+  const stops = await page
+    .locator("main header a[data-product]")
+    .evaluateAll(
+      (links) =>
+        links.findIndex(
+          (link) => link.getAttribute("data-product") === "BrainLayer",
+        ) + 1,
+    );
+  for (let i = 0; i < stops; i++) await page.keyboard.press("Tab");
   await expect(memory).toBeFocused();
   await checkRoute(page, "Memory", "Orchestrate");
   await page.mouse.move(5, 5);
   await checkRoute(page, "Memory", "Orchestrate");
-  await page.keyboard.press("Shift+Tab");
+  for (let i = 0; i < stops; i++) await page.keyboard.press("Shift+Tab");
   await checkRoute(page, "Orchestrate");
   await point(memory);
-  await page.clock.runFor(90);
+  await page.clock.runFor(130);
   await checkRoute(page, "Memory", "Orchestrate");
   await page.mouse.move(5, 5);
+  await page.clock.runFor(130);
   await checkRoute(page, "Orchestrate");
   await point(voice);
   await page.clock.runFor(30);
   await page.keyboard.press("Enter");
   await page.clock.runFor(150);
   await checkRoute(page, null);
+  await page.clock.resume();
+});
+
+test("one card preview hands over to the next without showing the pressed word", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Card previews need a fine pointer");
+  const card = (product: string) =>
+    page.locator('main header a[data-product="' + product + '"]');
+  const memory = card("BrainLayer");
+  const voice = card("VoiceLayer");
+  const label = memory.getByText("Visit site");
+  const explorer = page
+    .getByRole("group", { name: "Trace a connection" })
+    .locator("..");
+  await selector(page, "Orchestrate").press("Enter");
+  await memory.scrollIntoViewIfNeeded();
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T12:00:01Z"));
+  const point = async (link: typeof memory) => {
+    const { x, y } = (await link.boundingBox())!;
+    await page.mouse.move(x + 30, y + 30);
+  };
+
+  for (const gap of [false, true]) {
+    await point(memory);
+    await page.clock.runFor(130);
+    await expect(explorer).toHaveAttribute("data-selected", "BrainLayer");
+    // Every selection from here on, however short.
+    const seen = await explorer.evaluateHandle((root) => {
+      const names: (string | null)[] = [];
+      new MutationObserver(() =>
+        names.push(root.getAttribute("data-selected")),
+      ).observe(root, { attributeFilter: ["data-selected"] });
+      return names;
+    });
+    if (gap) {
+      const { x, y, width } = (await voice.boundingBox())!;
+      await page.mouse.move(x + width + 6, y + 30);
+      await page.clock.runFor(40);
+      await expect(explorer).toHaveAttribute("data-selected", "BrainLayer");
+      await expect(label).toHaveCSS("opacity", "1");
+    }
+    await point(voice);
+    await page.clock.runFor(100);
+    await expect(explorer).toHaveAttribute("data-selected", "BrainLayer");
+    await page.clock.runFor(30);
+    await checkRoute(page, "Voice", "Orchestrate");
+    await expect(label).toHaveCSS("opacity", "0");
+    expect(await seen.jsonValue()).toEqual(["VoiceLayer"]);
+  }
+
+  await page.mouse.move(5, 5);
+  await page.clock.runFor(100);
+  await checkRoute(page, "Voice", "Orchestrate");
+  await page.clock.runFor(30);
+  await checkRoute(page, "Orchestrate");
   await page.clock.resume();
 });
 

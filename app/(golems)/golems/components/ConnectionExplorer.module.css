@@ -23,7 +23,7 @@
   --finish: 160ms;
   /* Each rim comes up across the last 40ms of travel and the next 40ms.
      The frame closes the sequence at 500ms, so a card preview ends within
-     620ms of pointing even when its 80ms dwell misses a display frame. */
+     660ms of pointing even when its 120ms wait misses a display frame. */
   --arrival: 180ms;
   --terminal: 340ms;
   --frame: 420ms;
@@ -91,6 +91,17 @@
   border: 2px solid var(--ink);
 }
 
+/* The label follows the preview, not :hover, so both share one wait. */
+.explorer [data-visit] {
+  opacity: 0;
+  transition-property: none;
+}
+.explorer[data-preview="VoiceLayer"] [data-product="VoiceLayer"] [data-visit],
+.explorer[data-preview="BrainLayer"] [data-product="BrainLayer"] [data-visit],
+.explorer[data-preview="cmuxLayer"] [data-product="cmuxLayer"] [data-visit] {
+  opacity: 1;
+}
+
 .explorer [data-arrow] {
   color: var(--arrow, #c46d3c);
   font-weight: 400;
@@ -125,6 +136,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .explorer[data-instant="false"] .control::after {
     transition: opacity 100ms var(--recede);
+  }
+
+  .explorer[data-instant="false"] [data-visit] {
+    transition: opacity 120ms var(--recede);
   }
 
   @media (width < 40rem) {

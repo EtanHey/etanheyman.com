@@ -11,6 +11,9 @@ const routes = {
 
 type Product = keyof typeof routes;
 
+// One wait for starting a card preview and for ending it.
+const PREVIEW_WAIT = 120;
+
 function cardAt(target: EventTarget | null) {
   if (!(target instanceof Element)) return null;
   const name =
@@ -31,11 +34,11 @@ export default function ConnectionExplorer({
   const [hovered, setHovered] = useState<Product | null>(null);
   const [focused, setFocused] = useState<Product | null>(null);
   const [instant, setInstant] = useState(false);
-  const dwell = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(dwell.current), []);
+  const wait = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(wait.current), []);
 
-  function cancelHover() {
-    window.clearTimeout(dwell.current);
+  function clearPreview() {
+    window.clearTimeout(wait.current);
     setHovered(null);
     // Restore a pinned route without replaying its entire trace.
     if (hovered && active) setInstant(true);
@@ -49,7 +52,7 @@ export default function ConnectionExplorer({
         data-product={product}
         aria-pressed={active === product}
         onClick={(event) => {
-          cancelHover();
+          clearPreview();
           setFocused(null);
           // Keyboard and assistive activation have no pointer click count.
           setInstant(event.detail === 0);
@@ -78,6 +81,7 @@ export default function ConnectionExplorer({
     <div
       className={styles.explorer}
       data-selected={focused ?? hovered ?? active}
+      data-preview={focused ?? hovered}
       data-instant={focused !== null || instant}
     >
       <div
@@ -100,7 +104,9 @@ export default function ConnectionExplorer({
       </div>
       <div className="mb-10 hidden sm:block">{diagram}</div>
       {/* AIDEV-NOTE: Preview never changes the pressed word. Keep keyboard
-          focus ahead of a parked pointer and ignore moves inside one link. */}
+          focus ahead of a parked pointer and ignore moves inside one link.
+          One preview lasts until the next takes over, so the pressed route
+          never shows between two cards or in the gap that separates them. */}
       <div
         className="mb-10 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3"
         onPointerOver={(event) => {
@@ -112,25 +118,26 @@ export default function ConnectionExplorer({
             !window.matchMedia("(hover: hover) and (pointer: fine)").matches
           )
             return;
-          cancelHover();
-          dwell.current = window.setTimeout(() => {
+          window.clearTimeout(wait.current);
+          wait.current = window.setTimeout(() => {
             setInstant(false);
             setHovered(product);
-          }, 80);
+          }, PREVIEW_WAIT);
         }}
         onPointerOut={(event) => {
-          const product = cardAt(event.target);
           if (
             event.pointerType === "touch" ||
-            !product ||
-            product === cardAt(event.relatedTarget)
+            !cardAt(event.target) ||
+            cardAt(event.relatedTarget)
           )
             return;
-          cancelHover();
+          window.clearTimeout(wait.current);
+          wait.current = window.setTimeout(clearPreview, PREVIEW_WAIT);
         }}
-        onPointerCancel={cancelHover}
+        onPointerCancel={clearPreview}
         onFocus={(event) => {
           if (event.target.matches(":focus-visible")) {
+            clearPreview();
             setFocused(cardAt(event.target));
           }
         }}

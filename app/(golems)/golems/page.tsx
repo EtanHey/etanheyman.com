@@ -607,7 +607,7 @@ function HomepageHero() {
               href={p.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex flex-col rounded-xl border bg-[#14120e]/90 p-5 no-underline"
+              className="flex flex-col rounded-xl border bg-[#14120e]/90 p-5 no-underline"
               style={{
                 borderColor: `${p.color}20`,
               }}
@@ -632,7 +632,8 @@ function HomepageHero() {
                 {p.description}
               </p>
               <div
-                className="mt-3 text-[0.72rem] font-medium opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-visible:transition-none motion-safe:transition-opacity motion-safe:group-hover:delay-[80ms]"
+                data-visit
+                className="mt-3 text-[0.72rem] font-medium"
                 style={{ color: p.color }}
               >
                 Visit site &rarr;
