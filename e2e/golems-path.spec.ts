@@ -196,7 +196,7 @@ test("a card previews after dwell or immediately on focus, without changing the 
 });
 
 test.describe("motion", () => {
-  test.use({ reducedMotion: "no-preference" });
+  test.use({ contextOptions: { reducedMotion: "no-preference" } });
   test("nodes light in travel order and the frame starts only after the final arrival", async ({
     page,
   }) => {
