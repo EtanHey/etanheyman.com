@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import CopyButton from "./components/CopyButton";
+import ConnectionExplorer from "./components/ConnectionExplorer";
 import SkillsShowcase from "./components/SkillsShowcase";
 import golemsStats from "./lib/golems-stats.json";
 import skillsManifest from "./lib/skills-manifest.json";
@@ -173,7 +174,39 @@ const products = [
   },
 ];
 
-/* ── Connection Diagram (static SVG) ──────────────────────────── */
+/* ── Connection Diagram (server SVG) ──────────────────────────── */
+
+function Connection({
+  id,
+  d,
+  stroke,
+  dash,
+  down,
+  branch,
+  opacity = branch ? 0.25 : 0.4,
+}: {
+  id: string;
+  d: string;
+  stroke: string;
+  dash?: string;
+  down?: boolean;
+  branch?: boolean;
+  opacity?: number;
+}) {
+  return (
+    <g stroke={stroke}>
+      <g strokeWidth={branch ? 1 : 1.5} opacity={opacity}>
+        <path id={id} d={d} strokeDasharray={dash} />
+      </g>
+      <use
+        href={`#${id}`}
+        strokeWidth={branch ? 2 : 2.5}
+        data-down={down || branch || undefined}
+        data-branch={branch || undefined}
+      />
+    </g>
+  );
+}
 
 function ConnectionDiagram() {
   return (
@@ -198,62 +231,56 @@ function ConnectionDiagram() {
       <rect width="720" height="260" fill="url(#grid)" />
 
       {/* Connection lines — drawn behind nodes */}
-      {/* You → VoiceLayer */}
-      <path
-        d="M 105 70 L 195 70"
-        stroke="#2dd4a8"
-        strokeWidth="1.5"
-        opacity="0.4"
-        strokeDasharray="4 4"
-      />
-      {/* VoiceLayer → Claude Code */}
-      <path
-        d="M 305 70 L 395 70"
-        stroke="#c0b8a8"
-        strokeWidth="1.5"
-        opacity="0.3"
-      />
-      {/* Claude Code → BrainLayer */}
-      <path
-        d="M 505 70 L 595 70"
-        stroke="#e59500"
-        strokeWidth="1.5"
-        opacity="0.4"
-      />
-      {/* Claude Code → cmuxLayer (down) */}
-      <path
-        d="M 450 100 L 450 150"
-        stroke="#6ab0f3"
-        strokeWidth="1.5"
-        opacity="0.4"
-      />
-      {/* cmuxLayer → 3 agent panes */}
-      <path
-        d="M 370 195 L 310 230"
-        stroke="#6ab0f3"
-        strokeWidth="1"
-        opacity="0.25"
-      />
-      <path
-        d="M 450 210 L 450 230"
-        stroke="#6ab0f3"
-        strokeWidth="1"
-        opacity="0.25"
-      />
-      <path
-        d="M 530 195 L 590 230"
-        stroke="#6ab0f3"
-        strokeWidth="1"
-        opacity="0.25"
-      />
-      {/* BrainLayer → remembers label */}
-      <path
-        d="M 650 100 L 650 140"
-        stroke="#e59500"
-        strokeWidth="1"
-        opacity="0.25"
-        strokeDasharray="3 3"
-      />
+      <g data-product="VoiceLayer">
+        <Connection
+          id="voice-in"
+          d="M 105 70 L 195 70"
+          stroke="#2dd4a8"
+          dash="4 4"
+        />
+        <Connection
+          id="voice-to-code"
+          d="M 305 70 L 395 70"
+          stroke="#c0b8a8"
+          opacity={0.3}
+        />
+      </g>
+      <g data-product="BrainLayer">
+        <Connection id="memory-in" d="M 505 70 L 595 70" stroke="#e59500" />
+        <Connection
+          id="memory-recall"
+          d="M 650 100 L 650 140"
+          stroke="#e59500"
+          branch
+          dash="3 3"
+        />
+      </g>
+      <g data-product="cmuxLayer">
+        <Connection
+          id="panes-in"
+          d="M 450 100 L 450 150"
+          stroke="#6ab0f3"
+          down
+        />
+        <Connection
+          id="pane-test"
+          d="M 370 195 L 310 230"
+          stroke="#6ab0f3"
+          branch
+        />
+        <Connection
+          id="pane-lint"
+          d="M 450 210 L 450 230"
+          stroke="#6ab0f3"
+          branch
+        />
+        <Connection
+          id="pane-deploy"
+          d="M 530 195 L 590 230"
+          stroke="#6ab0f3"
+          branch
+        />
+      </g>
 
       {/* ── Nodes ── */}
       {/* You */}
@@ -404,7 +431,8 @@ function ConnectionDiagram() {
         fill="#6ab0f3"
         fontSize="9"
         fontFamily="monospace"
-        opacity="0.7"
+        data-product="cmuxLayer"
+        fillOpacity="0.7"
       >
         test
       </text>
@@ -426,7 +454,8 @@ function ConnectionDiagram() {
         fill="#6ab0f3"
         fontSize="9"
         fontFamily="monospace"
-        opacity="0.7"
+        data-product="cmuxLayer"
+        fillOpacity="0.7"
       >
         lint
       </text>
@@ -448,7 +477,8 @@ function ConnectionDiagram() {
         fill="#6ab0f3"
         fontSize="9"
         fontFamily="monospace"
-        opacity="0.7"
+        data-product="cmuxLayer"
+        fillOpacity="0.7"
       >
         deploy
       </text>
@@ -461,16 +491,37 @@ function ConnectionDiagram() {
         fill="#e59500"
         fontSize="9"
         fontFamily="monospace"
-        opacity="0.45"
+        data-product="BrainLayer"
+        fillOpacity="0.45"
       >
         remembers
       </text>
 
       {/* Flow arrows (small triangles) */}
-      <polygon points="193,70 187,66 187,74" fill="#2dd4a8" opacity="0.5" />
-      <polygon points="393,70 387,66 387,74" fill="#c0b8a8" opacity="0.4" />
-      <polygon points="593,70 587,66 587,74" fill="#e59500" opacity="0.5" />
-      <polygon points="450,148 446,142 454,142" fill="#6ab0f3" opacity="0.5" />
+      <polygon
+        data-product="VoiceLayer"
+        points="193,70 187,66 187,74"
+        fill="#2dd4a8"
+        fillOpacity="0.5"
+      />
+      <polygon
+        data-product="VoiceLayer"
+        points="393,70 387,66 387,74"
+        fill="#c0b8a8"
+        fillOpacity="0.4"
+      />
+      <polygon
+        data-product="BrainLayer"
+        points="593,70 587,66 587,74"
+        fill="#e59500"
+        fillOpacity="0.5"
+      />
+      <polygon
+        data-product="cmuxLayer"
+        points="450,148 446,142 454,142"
+        fill="#6ab0f3"
+        fillOpacity="0.5"
+      />
     </svg>
   );
 }
@@ -526,32 +577,11 @@ function HomepageHero() {
           </p>
         </div>
 
-        {/* Connection diagram */}
-        <div className="mb-10 hidden sm:block">
-          <ConnectionDiagram />
-        </div>
-
-        {/* Mobile: simplified flow text */}
-        <div className="mb-8 flex flex-col items-center gap-2 text-center sm:hidden">
-          <div className="flex items-center gap-2 text-sm text-[#b0a89c]">
-            <span className="font-bold text-[#2dd4a8]">Voice</span>
-            <span className="text-[#c46d3c] opacity-60">&rarr;</span>
-            <span className="font-bold text-[#f0ebe0]">Claude</span>
-            <span className="text-[#c46d3c] opacity-60">&rarr;</span>
-            <span className="font-bold text-[#e59500]">Memory</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm text-[#b0a89c]">
-            <span className="font-bold text-[#f0ebe0]">Claude</span>
-            <span className="text-[#c46d3c] opacity-60">&rarr;</span>
-            <span className="font-bold text-[#6ab0f3]">Orchestrate</span>
-          </div>
-        </div>
-
-        {/* Product cards */}
-        <div className="mb-10 grid grid-cols-1 items-stretch gap-3 sm:grid-cols-3">
+        <ConnectionExplorer diagram={<ConnectionDiagram />}>
           {products.map((p) => (
             <a
               key={p.name}
+              data-product={p.name}
               href={p.href}
               target="_blank"
               rel="noopener noreferrer"
@@ -587,7 +617,7 @@ function HomepageHero() {
               </div>
             </a>
           ))}
-        </div>
+        </ConnectionExplorer>
 
         {/* Install CTA */}
         <div className="flex flex-col items-center gap-4">
