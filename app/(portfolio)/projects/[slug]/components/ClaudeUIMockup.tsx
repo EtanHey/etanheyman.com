@@ -146,7 +146,7 @@ function measure(root: HTMLElement) {
   const edge = Math.round(result.left - box.left) - 3;
   if (edge < 0 || !box.width || !box.height) return;
   const x = (left: number, top: number, width: number) =>
-    `translate(${left}px, ${top}px) scaleX(${width})`;
+    `translate(${Math.round(left)}px, ${top}px) scaleX(${Math.round(width)})`;
   const y = (height: number) =>
     `translate(${edge}px, ${start}px) scaleY(${height})`;
   return [
@@ -528,7 +528,7 @@ export function ClaudeUIMockup({
                             key={j}
                             type="button"
                             className={`cursor-pointer rounded underline decoration-dotted underline-offset-[3px] hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2 active:brightness-125 ${selected === pair.key ? "group-[:not([data-measured])]/transcript:decoration-solid group-[:not([data-measured])]/transcript:decoration-2" : ""}`}
-                            style={{ color: ink }}
+                            style={{ color: ink, outlineColor: ink }}
                             aria-label={`Trace ${pair.term} to its source`}
                             aria-pressed={selected === pair.key}
                             aria-describedby={id + pair.row}
