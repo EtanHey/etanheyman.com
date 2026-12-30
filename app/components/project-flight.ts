@@ -259,6 +259,10 @@ export function animateProject(
           height: box.height + "px",
         });
         layer.append(tile);
+        animate(tile, [
+          { transform: "scale(0.25)" },
+          { transform: "scale(1)" },
+        ]);
         const span = phone ? 70 / 160 : 90 / 210;
         animate(
           tile,
@@ -295,10 +299,12 @@ export function animateProject(
           ? [{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }]
           : [
               { opacity: 0 },
-              { opacity: 0, offset: back ? 0.82 : 0.5 },
+              { opacity: 0, offset: back ? 0.94 : 0.5 },
               { opacity: 1 },
             ];
       for (const key of ["title", "description"] as const) {
+        // The expanded summary would paint across the adjacent card.
+        if (back && side === hero && key === "description") continue;
         const part = side[key];
         const copy = part.node.cloneNode(true) as HTMLElement;
         Object.assign(copy.style, {
