@@ -37,6 +37,7 @@ export function measureProject(panel: HTMLElement) {
     return;
   const description = textLayer(summary);
   const anchor = panel.closest("a");
+  const picture = anchor?.querySelector<HTMLElement>("[data-project-picture]");
   const root = anchor ?? panel.parentElement;
   const image = root?.querySelector<HTMLImageElement>("img[data-project-logo]");
   const logo = image && measureLogo(image);
@@ -47,6 +48,7 @@ export function measureProject(panel: HTMLElement) {
     title,
     description,
     anchor,
+    picture: picture && { node: picture, box: picture.getBoundingClientRect() },
     logo,
     baseline,
     viewport: innerWidth,
@@ -90,6 +92,7 @@ export function animateProject(
   const { signal } = listeners;
   let reveal: Animation[] = [];
   let releaseFrame = 0;
+  let backdrop: HTMLElement | undefined;
   let y = scrollY;
   function stop() {
     listeners.abort();
@@ -127,6 +130,32 @@ export function animateProject(
     cancelAnimationFrame(releaseFrame);
     for (const animation of reveal) animation.cancel();
     reveal = [];
+    backdrop?.remove();
+    if (!reverse && card.picture) {
+      // Keep the picture at its source coordinates. Only the mark moves.
+      const { node, box } = card.picture;
+      backdrop = node.cloneNode(true) as HTMLElement;
+      if (moveLogo) backdrop.querySelector("[data-project-logo]")?.remove();
+      Object.assign(backdrop.style, {
+        position: "absolute",
+        left: box.x + "px",
+        top: box.y + "px",
+        width: box.width + "px",
+        height: box.height + "px",
+        borderRadius: "24px 24px 0 0",
+      });
+      layer.prepend(backdrop);
+      const dissolve = backdrop.animate(
+        [
+          { opacity: 1 },
+          { opacity: 0, offset: 120 / duration },
+          { opacity: 0 },
+        ],
+        { id: "project-panel", duration, fill: "both" },
+      );
+      dissolve.currentTime = time;
+      reveal.push(dissolve);
+    }
     const nodes = [layer, target.title.node, target.description.node];
     if (moveLogo && target.logo) nodes.push(target.logo.node);
 
@@ -144,6 +173,7 @@ export function animateProject(
         grid = grid.parentElement;
       }
     } else if (main) surfaces.push(main);
+    const startFade = reverse ? 0.5 : 1 / 3;
     const span =
       ((reverse ? (phone ? 70 : 90) : phone ? 90 : 120) * Math.abs(rate)) /
       duration;
@@ -160,8 +190,8 @@ export function animateProject(
             ]
           : [
               { opacity: 0 },
-              { opacity: 0, offset: 0.5 },
-              { opacity, offset: 0.5 + span },
+              { opacity: 0, offset: startFade },
+              { opacity, offset: startFade + span },
               { opacity },
             ],
         { id: "project-panel", duration, fill: "both" },
@@ -175,7 +205,7 @@ export function animateProject(
     // rasterisation. Drop it once the fade completes, before the DOM handoff.
     function releaseFade() {
       const progress = Number(animations[0].currentTime) / duration;
-      if ((reverse ? 1 - progress : progress) >= 0.5 + span) {
+      if ((reverse ? 1 - progress : progress) >= startFade + span) {
         for (const fade of fades) fade.cancel();
       } else {
         releaseFrame = requestAnimationFrame(releaseFade);

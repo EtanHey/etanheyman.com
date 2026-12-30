@@ -276,6 +276,7 @@ function ProjectCardBase({
       >
         {/* ---- Image zone ---- */}
         <div
+          data-project-picture
           className={cn(
             "relative overflow-hidden bg-gray-900",
             isFeatured ? "aspect-[2.4/1] sm:aspect-[2.2/1]" : "aspect-[16/10]",
