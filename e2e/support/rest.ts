@@ -30,7 +30,7 @@ export const rows = projects.map(
   }),
 );
 
-// Opt in only in the gallery harness. Pinned page snapshots have no steps.
+// Keep the raw snapshot empty unless the caller supplies a journey.
 export function createFixtureServer(journey: ProjectJourneyStepDB[] = []) {
   return createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
