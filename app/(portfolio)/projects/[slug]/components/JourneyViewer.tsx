@@ -18,6 +18,15 @@ type Props = {
   dismiss: () => void;
 };
 
+function setPhotoRatio(image: HTMLImageElement, source: HTMLImageElement) {
+  if (source.naturalHeight) {
+    image.style.setProperty(
+      "--photo-ratio",
+      String(source.naturalWidth / source.naturalHeight),
+    );
+  }
+}
+
 export function JourneyViewer({
   selection,
   pictures,
@@ -52,6 +61,9 @@ export function JourneyViewer({
     root.style.overflow = "hidden";
     modal.showModal();
 
+    // The decoded thumbnail supplies the ratio before the first measurement.
+    const thumb = selection.opener.querySelector("img");
+    if (thumb) setPhotoRatio(image.current!, thumb);
     if (selection.animate) {
       motion.current = journeyMotion(
         selection.opener,
@@ -237,6 +249,9 @@ export function JourneyViewer({
           fill
           sizes="100vw"
           loading="eager"
+          onLoad={({ currentTarget }) =>
+            setPhotoRatio(currentTarget, currentTarget)
+          }
           draggable={false}
         />
       </div>
