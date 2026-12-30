@@ -72,3 +72,44 @@ for (const path of ["/", "/projects"]) {
     expect(await page.evaluate(() => scrollY)).toBe(before.scroll);
   });
 }
+
+test("a fresh Back starts every project animation at a positive rate", async ({
+  page,
+}, testInfo) => {
+  await installFixtureRoutes(page, testInfo.project.use.baseURL);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/projects", { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  const card = page.locator('main a[href="/projects/brainlayer"]:has(h3)');
+  await card.evaluate((link) =>
+    link.scrollIntoView({ behavior: "instant", block: "center" }),
+  );
+  await card.click();
+  await expect(page.locator("main h1")).toContainText("BrainLayer");
+  await expect(page.locator("[data-project-flight]")).toHaveCount(0);
+
+  // Capture the new layer before it can finish. updatePlaybackRate applies
+  // asynchronously, so read each rate only once its pending play resolves.
+  const rates = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve, reject) => {
+        const observer = new MutationObserver(() => {
+          if (!document.querySelector("[data-project-flight]")) return;
+          observer.disconnect();
+          const animations = document
+            .getAnimations()
+            .filter((animation) => animation.id === "project-panel");
+          Promise.all(animations.map((animation) => animation.ready)).then(
+            (ready) =>
+              resolve(ready.map((animation) => animation.playbackRate)),
+            reject,
+          );
+        });
+        observer.observe(document.body, { childList: true });
+        history.back();
+      }),
+  );
+  expect(rates.length).toBeGreaterThan(0);
+  expect(Math.min(...rates)).toBeGreaterThan(0);
+  await expect(card.locator("h3")).toBeVisible();
+});

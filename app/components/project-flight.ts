@@ -86,6 +86,7 @@ export function animateProject(
   document.body.append(layer);
   const phone = matchMedia("(max-width: 767px)").matches;
   const duration = phone ? 210 : 280;
+  const direction = back ? "reverse" : "normal";
   const easing = "cubic-bezier(0.77, 0, 0.175, 1)";
   const animations: Animation[] = [];
   const listeners = new AbortController();
@@ -105,6 +106,7 @@ export function animateProject(
     const animation = node.animate(frames, {
       id: "project-panel",
       duration,
+      direction,
       easing: curve,
       fill: "both",
     });
@@ -114,12 +116,11 @@ export function animateProject(
 
   function play(target: Panel, reverse: boolean) {
     y = scrollY;
-    const rate = reverse ? -duration / (phone ? 160 : 210) : 1;
-    const time = reveal.length
-      ? animations[0].currentTime
-      : reverse
-        ? duration
-        : 0;
+    // Start both journeys at zero. Only a change of destination reverses
+    // the running clock, so a fresh Back has no pending negative rate.
+    const speed = reverse ? duration / (phone ? 160 : 210) : 1;
+    const rate = reverse === back ? speed : -speed;
+    const time = reveal.length ? animations[0].currentTime : 0;
     for (const animation of animations) {
       if (!reveal.length) animation.currentTime = time;
       animation.updatePlaybackRate(rate);
@@ -151,9 +152,10 @@ export function animateProject(
           { opacity: 0, offset: 120 / duration },
           { opacity: 0 },
         ],
-        { id: "project-panel", duration, fill: "both" },
+        { id: "project-panel", duration, direction, fill: "both" },
       );
       dissolve.currentTime = time;
+      dissolve.updatePlaybackRate(rate);
       reveal.push(dissolve);
     }
     const nodes = [layer, target.title.node, target.description.node];
@@ -194,7 +196,7 @@ export function animateProject(
               { opacity, offset: startFade + span },
               { opacity },
             ],
-        { id: "project-panel", duration, fill: "both" },
+        { id: "project-panel", duration, direction, fill: "both" },
       );
       fade.currentTime = time;
       fade.updatePlaybackRate(rate);
@@ -205,7 +207,7 @@ export function animateProject(
     // rasterisation. Drop it once the fade completes, before the DOM handoff.
     function releaseFade() {
       const progress = Number(animations[0].currentTime) / duration;
-      if ((reverse ? 1 - progress : progress) >= startFade + span) {
+      if ((rate < 0 ? 1 - progress : progress) >= startFade + span) {
         for (const fade of fades) fade.cancel();
       } else {
         releaseFrame = requestAnimationFrame(releaseFade);
@@ -223,7 +225,7 @@ export function animateProject(
           { visibility: end, offset },
           { visibility: end },
         ],
-        { id: "project-panel", duration, fill: "both" },
+        { id: "project-panel", duration, direction, fill: "both" },
       );
       frame.currentTime = time;
       frame.updatePlaybackRate(rate);
