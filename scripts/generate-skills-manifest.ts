@@ -27,8 +27,6 @@ const CATEGORY_MAP: Record<string, string> = {
   lsp: "Development",
   coderabbit: "Development",
   "critique-waves": "Development",
-  "cmux-agents": "Operations",
-  cmux: "Operations",
   railway: "Operations",
   "1password": "Operations",
   github: "Operations",
