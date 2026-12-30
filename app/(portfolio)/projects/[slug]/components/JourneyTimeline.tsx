@@ -108,7 +108,7 @@ function TimelineItem({
                 animate: event.detail > 0,
               })
             }
-            className="relative mt-5 block h-[180px] w-full cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:h-[280px] md:max-w-[540px]"
+            className="relative mt-5 block h-[180px] w-full scroll-mt-24 cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:h-[280px] md:max-w-[540px]"
             style={{
               boxShadow: `0 0 30px rgba(${accentColorRgb}, 0.12)`,
             }}
@@ -123,7 +123,7 @@ function TimelineItem({
             <Maximize2
               aria-hidden
               size={26}
-              className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-black/60 p-1.5 text-white"
+              className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-background/70 p-1.5 text-white"
             />
           </button>
         )}
