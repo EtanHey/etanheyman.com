@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import { Maximize2 } from "lucide-react";
 import type { ProjectJourneyStep } from "@/lib/projects";
 import { JourneyViewer, type Selection } from "./JourneyViewer";
 
@@ -118,6 +119,11 @@ function TimelineItem({
               fill
               sizes="100vw"
               className="object-cover"
+            />
+            <Maximize2
+              aria-hidden
+              size={26}
+              className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-black/60 p-1.5 text-white"
             />
           </button>
         )}
