@@ -289,6 +289,12 @@ function ProjectCardBase({
                   src={previewImage.replace("#svg", "").replace("#logo", "")}
                   alt={project.title}
                   onError={() => setFailedPreview(previewImage)}
+                  data-project-logo={
+                    previewImage === project.logoUrl ||
+                    previewImage.includes("#logo")
+                      ? ""
+                      : undefined
+                  }
                   ref={previewRef}
                   className="absolute inset-0 h-full w-full object-contain object-center p-8"
                   loading={priority ? "eager" : "lazy"}
@@ -321,6 +327,7 @@ function ProjectCardBase({
                       .replace("#logo", "")}
                     alt={project.title}
                     onError={() => setFailedLogo(project.logoUrl)}
+                    data-project-logo
                     ref={logoRef}
                     className="h-[40%] w-[40%] object-contain opacity-30 transition-opacity duration-500 group-hover/card:opacity-50"
                     loading="lazy"
@@ -360,7 +367,6 @@ function ProjectCardBase({
         >
           {/* Accent rail */}
           <div
-            data-project-accent
             className={cn(
               "absolute top-3 bottom-3 left-0 w-[3px] rounded-r-full transition-opacity duration-300",
               "opacity-60 group-hover/card:opacity-100",

@@ -31,7 +31,6 @@ const PROJECT_DESCRIPTIONS: Record<string, string> = {
   // AIDEV-NOTE: VoiceLayer copy is pending Etan's decision.
   voicelayer:
     "Bi-directional voice I/O layer for AI assistants. VoiceBar MCP daemon with LaunchAgent auto-start. TTS via edge-tts, STT via whisper.cpp + Wispr Flow (~300ms). 2 tools (voice_speak, voice_ask) with auto-mode detection. 359 tests.",
-
 };
 
 export function generateStaticParams() {
@@ -156,12 +155,14 @@ export default async function ProjectPage({
                     src={project.logoUrl
                       .replace("#svg", "")
                       .replace("#logo", "")}
+                    data-project-logo
                     alt={`${project.title} logo`}
                     className="relative h-full w-full object-contain p-4"
                   />
                 </>
               ) : (
                 <Image
+                  data-project-logo
                   src={project.logoUrl}
                   alt={`${project.title} logo`}
                   fill
@@ -233,10 +234,14 @@ export default async function ProjectPage({
                   href={siteLink.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={archived
-                    ? "flex items-center gap-2 rounded-full border border-white/[0.1] px-4 py-2 font-[Nutmeg] text-[12px] font-light text-white/50 transition-colors hover:border-white/20 hover:text-white/75 md:text-[13px]"
-                    : "flex items-center gap-2 rounded-full px-4 py-2 font-[Nutmeg] text-[12px] font-light text-white transition-colors md:text-[13px]"}
-                  style={archived ? undefined : { backgroundColor: accent.color }}
+                  className={
+                    archived
+                      ? "flex items-center gap-2 rounded-full border border-white/[0.1] px-4 py-2 font-[Nutmeg] text-[12px] font-light text-white/50 transition-colors hover:border-white/20 hover:text-white/75 md:text-[13px]"
+                      : "flex items-center gap-2 rounded-full px-4 py-2 font-[Nutmeg] text-[12px] font-light text-white transition-colors md:text-[13px]"
+                  }
+                  style={
+                    archived ? undefined : { backgroundColor: accent.color }
+                  }
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   {siteLink.label}

@@ -6,6 +6,28 @@ function textLayer(node: HTMLElement) {
   return { node, box, size };
 }
 
+// Both endpoints use object-contain. Measure the centred square inside
+// the padding so the mark can move with a uniform scale, even in a wide card.
+function measureLogo(node: HTMLImageElement) {
+  const box = node.getBoundingClientRect();
+  const style = getComputedStyle(node);
+  const width = Math.min(
+    box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+    box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
+  );
+  if (width <= 0) return;
+  return {
+    node,
+    opacity: Number(style.opacity),
+    box: {
+      x: box.x + (box.width - width) / 2,
+      y: box.y + (box.height - width) / 2,
+      width,
+      height: width,
+    },
+  };
+}
+
 export function measureProject(panel: HTMLElement) {
   const heading = panel.querySelector<HTMLElement>("h3, h1");
   const summary = panel.querySelector<HTMLElement>("p");
@@ -14,31 +36,18 @@ export function measureProject(panel: HTMLElement) {
   if (title.box.bottom < 0 || title.box.y >= innerHeight || !title.box.width)
     return;
   const description = textLayer(summary);
-  const accent = panel.querySelector<HTMLElement>("[data-project-accent]");
-  const box = panel.getBoundingClientRect();
-  // Only the copy travels. The logo and the card preview have different roles.
-  const surface: Box = accent
-    ? box
-    : {
-        x: box.x - 12,
-        y: box.y - 12,
-        width: box.width + 24,
-        height: description.box.bottom - box.y + 24,
-      };
-  const rail = accent && {
-    node: accent,
-    box: accent.getBoundingClientRect(),
-    color: getComputedStyle(accent).backgroundColor,
-    opacity: getComputedStyle(accent).opacity,
-  };
+  const anchor = panel.closest("a");
+  const root = anchor ?? panel.parentElement;
+  const image = root?.querySelector<HTMLImageElement>("img[data-project-logo]");
+  const logo = image && measureLogo(image);
   const line = document.createRange();
   line.selectNodeContents(heading);
   const baseline = line.getBoundingClientRect().y - title.box.y;
   return {
     title,
     description,
-    surface,
-    rail,
+    anchor,
+    logo,
     baseline,
     viewport: innerWidth,
     scroll: scrollY,
@@ -64,7 +73,8 @@ export function animateProject(
   if (current?.url === url) return current.play(to, back);
   current?.stop();
   const [card, hero] = back ? [to, from] : [from, to];
-  if (!card.rail || from.viewport !== innerWidth) return;
+  if (!card.anchor || from.viewport !== innerWidth) return;
+  const moveLogo = card.logo && hero.logo;
 
   const layer = document.createElement("div");
   layer.dataset.projectFlight = "";
@@ -115,7 +125,47 @@ export function animateProject(
     for (const animation of reveal) animation.cancel();
     reveal = [];
     const nodes = [layer, target.title.node, target.description.node];
-    if (target.rail) nodes.push(target.rail.node);
+    if (moveLogo && target.logo) nodes.push(target.logo.node);
+
+    // Leave neighbouring projects readable throughout Back. Fade the returning
+    // card and surrounding sections, keeping the shared elements independent.
+    const main = target.title.node.closest("main");
+    const surfaces: Element[] = [];
+    if (reverse && target.anchor) {
+      surfaces.push(target.anchor);
+      let grid = target.anchor.parentElement;
+      while (main && grid && grid !== main && grid.parentElement) {
+        for (const sibling of grid.parentElement.children) {
+          if (sibling !== grid) surfaces.push(sibling);
+        }
+        grid = grid.parentElement;
+      }
+    } else if (main) surfaces.push(main);
+    const span =
+      ((reverse ? (phone ? 70 : 90) : phone ? 90 : 120) * Math.abs(rate)) /
+      duration;
+    for (const surface of surfaces) {
+      const opacity = getComputedStyle(surface).opacity;
+      const fade = surface.animate(
+        reverse
+          ? [
+              { opacity },
+              { opacity, offset: 0.5 - span },
+              { opacity: 0, offset: 0.5 },
+              { opacity: 0 },
+            ]
+          : [
+              { opacity: 0 },
+              { opacity: 0, offset: 0.5 },
+              { opacity, offset: 0.5 + span },
+              { opacity },
+            ],
+        { id: "project-panel", duration, fill: "both" },
+      );
+      fade.currentTime = time;
+      fade.updatePlaybackRate(rate);
+      reveal.push(fade);
+    }
     for (const node of nodes) {
       const start = (node === layer) !== reverse ? "visible" : "hidden";
       const end = start === "visible" ? "hidden" : "visible";
@@ -136,39 +186,27 @@ export function animateProject(
   }
 
   try {
-    const surface = document.createElement("div");
-    surface.className = "absolute origin-top-left rounded-3xl bg-background";
-    const a = card.surface,
-      b = hero.surface;
-    surface.style.width = a.width + "px";
-    surface.style.height = a.height + "px";
-    layer.append(surface);
-    const slide = animate(surface, [
-      { transform: translate(a) },
-      {
-        transform: `translate(${b.x}px, ${b.y}px) scale(${b.width / a.width}, ${b.height / a.height})`,
-      },
-    ]);
-    const rail = document.createElement("div");
-    const { box, color, opacity } = card.rail;
-    rail.className = "absolute origin-top-left rounded-r-full";
-    Object.assign(rail.style, {
-      width: box.width + "px",
-      height: box.height + "px",
-      backgroundColor: color,
-    });
-    layer.append(rail);
-    animate(rail, [
-      { transform: translate(box) },
-      {
-        transform: `translate(${b.x}px, ${hero.title.box.y}px) scaleY(${(b.height - 24) / box.height})`,
-      },
-    ]);
-    animate(
-      rail,
-      [{ opacity }, { opacity, offset: 0.65 }, { opacity: 0 }],
-      "linear",
-    );
+    if (card.logo && hero.logo) {
+      const mark = document.createElement("img");
+      mark.alt = "";
+      mark.src = card.logo.node.currentSrc || card.logo.node.src;
+      const size = card.logo.box.width;
+      Object.assign(mark.style, {
+        position: "absolute",
+        width: size + "px",
+        height: size + "px",
+        objectFit: "contain",
+        transformOrigin: "0 0",
+      });
+      layer.append(mark);
+      animate(
+        mark,
+        [card.logo, hero.logo].map(({ box, opacity }) => ({
+          transform: translate(box, box.width / size),
+          opacity,
+        })),
+      );
+    }
 
     // Keep the first word on one continuous baseline. Retire the rest before
     // revealing the new line breaks and unclamped description.
@@ -220,6 +258,7 @@ export function animateProject(
 
     current = { url, play, stop };
     play(to, back);
+    const slide = animations[0];
     slide.onfinish = () => {
       if (slide.playState === "finished" && !signal.aborted) stop();
     };
