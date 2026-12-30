@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { FEATURED_SKILL } from "../lib/named-skills";
 import skillsManifest from "../lib/skills-manifest.json";
 import CopyButton from "./CopyButton";
 
@@ -60,19 +61,6 @@ const CURATED_SKILLS: Record<string, SkillEntry[]> = {
     },
   ],
   Operations: [
-    {
-      name: "cmux-agents",
-      command: "/cmux-agents",
-      description:
-        "Spawn AI agents in terminal panes — Claude, Cursor, Gemini, Codex, Kiro",
-      category: "Operations",
-    },
-    {
-      name: "cmux",
-      command: "/cmux",
-      description: "Terminal multiplexer management",
-      category: "Operations",
-    },
     {
       name: "railway",
       command: "/railway",
@@ -330,25 +318,25 @@ function getEvalData(skillName: string) {
   return skill && skill.evalCount > 0 ? skill : undefined;
 }
 
-const featuredEvals = getEvalData("cmux-agents");
+const featuredEvals = getEvalData(FEATURED_SKILL);
 
-/* ── Install prompt for cmux-agents (reference implementation) ─ */
+/* ── Install prompt for the featured skill ───────────────────── */
 
-const CMUX_AGENTS_INSTALL = `Install and configure the cmux-agents skill for managing AI agents
-in terminal panes. Download from github.com/EtanHey/golems and
-symlink to ~/.claude/commands/cmux-agents/. If ~/.golems/config.yaml
-doesn't exist, auto-detect installed AI CLIs (claude, cursor, gemini,
-codex, kiro) and ask for workspace path. Then follow the First-Time
-Setup section in the SKILL.md.`;
+const FEATURED_INSTALL = `Set up golems on this Mac with the ${FEATURED_SKILL} skill.
+Read skills/golem-powers/${FEATURED_SKILL}/INSTALL_PROMPT.md in
+github.com/EtanHey/golems and install the complete bundle the way its
+"Wizard Bundle" section says. Then run /${FEATURED_SKILL} and start
+the wizard. If ~/.golems/config.yaml already exists, show it and ask
+me whether to keep or reconfigure it. Never overwrite it unasked.`;
 
 /* ── Terminal demo lines ─────────────────────────────────────── */
 
 const installDemoLines = [
-  "$ golems-cli skills install cmux-agents",
+  `$ golems-cli skills install ${FEATURED_SKILL}`,
   "",
-  "\x1b[34m=== INSTALLING cmux-agents ===\x1b[0m",
+  `\x1b[34m=== INSTALLING ${FEATURED_SKILL} ===\x1b[0m`,
   "",
-  "\x1b[36mDownloading:\x1b[0m github.com/EtanHey/golems/skills/golem-powers/cmux-agents/",
+  `\x1b[36mDownloading:\x1b[0m github.com/EtanHey/golems/skills/golem-powers/${FEATURED_SKILL}/`,
   "  \x1b[32m\u2713\x1b[0m SKILL.md",
   ...(featuredEvals
     ? [
@@ -356,23 +344,20 @@ const installDemoLines = [
       ]
     : []),
   "",
-  "\x1b[36mSymlinking:\x1b[0m ~/.claude/commands/cmux-agents/ \u2192 installed",
+  `\x1b[36mInstalling:\x1b[0m ~/.claude/skills/${FEATURED_SKILL}/ \u2192 installed`,
+  `\x1b[32m\u2714 ${FEATURED_SKILL} installed! Use /${FEATURED_SKILL} in any Claude session.\x1b[0m`,
   "",
-  "\x1b[34mFirst-Time Setup:\x1b[0m",
+  `\x1b[34mFirst-Time Setup:\x1b[0m /${FEATURED_SKILL}`,
+  "  \x1b[36mChecking required tools:\x1b[0m",
+  "  \x1b[32m\u2713\x1b[0m brew  \x1b[32m\u2713\x1b[0m node  \x1b[32m\u2713\x1b[0m bun",
+  "  \x1b[32m\u2713\x1b[0m claude  \x1b[32m\u2713\x1b[0m gh  \x1b[32m\u2713\x1b[0m git",
+  "",
   "  Checking ~/.golems/config.yaml...",
   "  \x1b[33m\u25CB\x1b[0m Config not found \u2014 running wizard",
   "",
-  "  \x1b[36mDetecting AI CLIs:\x1b[0m",
-  "  \x1b[32m\u2713\x1b[0m claude  /usr/local/bin/claude",
-  "  \x1b[32m\u2713\x1b[0m cursor  /usr/local/bin/cursor",
-  "  \x1b[32m\u2713\x1b[0m gemini  /usr/local/bin/gemini",
-  "  \x1b[33m\u25CB\x1b[0m codex   not found",
-  "  \x1b[33m\u25CB\x1b[0m kiro    not found",
-  "",
+  "  \x1b[36mMachine role:\x1b[0m workspace",
   "  \x1b[36mWorkspace path:\x1b[0m ~/Projects",
   "  \x1b[32m\u2713\x1b[0m Config written to ~/.golems/config.yaml",
-  "",
-  "\x1b[32m\u2714 cmux-agents installed! Use /cmux-agents in any Claude session.\x1b[0m",
 ];
 
 /* ── Skill Card ──────────────────────────────────────────────── */
@@ -403,7 +388,7 @@ function SkillCard({ skill }: { skill: SkillEntry }) {
   );
 }
 
-/* ── Featured Skill (cmux-agents) ────────────────────────────── */
+/* ── Featured Skill ──────────────────────────────────────────── */
 
 function FeaturedSkill() {
   const evalData = featuredEvals;
@@ -445,7 +430,7 @@ function FeaturedSkill() {
       {/* Skill info bar */}
       <div className="flex flex-wrap items-center gap-3 border-t border-[#e5950014] bg-[#1a1816] px-4 py-3">
         <span className="font-mono text-xs font-bold text-[#e59500]">
-          cmux-agents
+          {FEATURED_SKILL}
         </span>
         {evalData && (
           <span className="flex items-center gap-1 rounded-full bg-[#28c84015] px-2.5 py-1 text-[0.7rem] font-medium text-[#28c840]">
@@ -499,7 +484,7 @@ export default function SkillsShowcase() {
           </div>
         </div>
 
-        {/* Featured: cmux-agents install demo */}
+        {/* Featured skill: install demo */}
         <div className="mb-12 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
           <FeaturedSkill />
 
@@ -510,12 +495,13 @@ export default function SkillsShowcase() {
                 Install Prompt
               </h3>
               <p className="mb-3 text-[0.75rem] leading-relaxed text-[#b0a89c]">
-                Paste this into any Claude Code session to install cmux-agents:
+                Paste this into any Claude Code session to install{" "}
+                {FEATURED_SKILL}:
               </p>
               <div className="group relative">
-                <CopyButton text={CMUX_AGENTS_INSTALL} />
+                <CopyButton text={FEATURED_INSTALL} />
                 <pre className="scrollbar-none overflow-x-auto rounded-lg border border-[#2dd4a81a] bg-black/40 p-3 font-mono text-[0.7rem] leading-relaxed text-[#2dd4a8]">
-                  {CMUX_AGENTS_INSTALL}
+                  {FEATURED_INSTALL}
                 </pre>
               </div>
             </div>
@@ -526,24 +512,25 @@ export default function SkillsShowcase() {
               </h3>
               <ul className="m-0 list-none space-y-1.5 p-0 text-[0.78rem] text-[#a69987]">
                 <li className="before:mr-1.5 before:text-[#28c840] before:content-['1.']">
-                  Auto-detects installed AI CLIs (Claude, Cursor, Gemini, Codex,
-                  Kiro)
+                  Run{" "}
+                  <code className="rounded bg-[#e595000a] px-1 text-[0.7rem] text-[#e59500]">
+                    /{FEATURED_SKILL}
+                  </code>{" "}
+                  in any Claude session
                 </li>
                 <li className="before:mr-1.5 before:text-[#28c840] before:content-['2.']">
-                  Asks for your workspace path
+                  It checks the required tools (brew, node, bun, claude, gh,
+                  git)
                 </li>
                 <li className="before:mr-1.5 before:text-[#28c840] before:content-['3.']">
+                  Asks for the machine role and your workspace path
+                </li>
+                <li className="before:mr-1.5 before:text-[#28c840] before:content-['4.']">
                   Writes{" "}
                   <code className="rounded bg-[#e595000a] px-1 text-[0.7rem] text-[#c0b8a8]">
                     ~/.golems/config.yaml
                   </code>
-                </li>
-                <li className="before:mr-1.5 before:text-[#28c840] before:content-['4.']">
-                  Ready — use{" "}
-                  <code className="rounded bg-[#e595000a] px-1 text-[0.7rem] text-[#e59500]">
-                    /cmux-agents
-                  </code>{" "}
-                  in any session
+                  , or asks first if you already have one
                 </li>
               </ul>
             </div>
