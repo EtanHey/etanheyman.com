@@ -171,7 +171,7 @@ npm run lint        # Check code quality
 npm run type-check  # TypeScript validation
 ```
 
-`npm run build` runs `prebuild`, which refreshes `app/(golems)/golems/lib/skills-manifest.json` from every `SKILL.md` under `~/Gits/golems/skills/golem-powers`. If that source checkout is unavailable, the generator logs a warning and keeps the committed manifest for CI/deploy environments.
+`npm run build` runs `prebuild`, which refreshes `app/(golems)/golems/lib/skills-manifest.json` and the small `skills-index.json` beside it (all that browser components may import) from every `SKILL.md` under `~/Gits/golems/skills/golem-powers`. If that source checkout is unavailable, the generator logs a warning and keeps the committed manifest for CI/deploy environments.
 
 ---
 

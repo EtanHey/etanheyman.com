@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "fs";
 import { join } from "path";
 import golemsStats from "../golems-stats.json";
+import skillsIndex from "../skills-index.json";
 import skillsManifest from "../skills-manifest.json";
 import { SKILL_CATEGORIES } from "../../components/SkillsShowcase";
 import { ADAPTER_SKILLS, FEATURED_SKILL } from "../named-skills";
@@ -79,6 +80,34 @@ describe("skillStats", () => {
     expect(showcase, "the /golems showcase renders assertions").not.toMatch(
       /assertion/i,
     );
+  });
+});
+
+describe("skills-index.json", () => {
+  it("carries the manifest's own numbers", () => {
+    const skills = Object.fromEntries(
+      Object.entries(skillsManifest.skills).map(
+        ([name, { evalCount, hasFixtures }]) => [
+          name,
+          { evalCount, hasFixtures },
+        ],
+      ),
+    );
+    expect(skillsIndex).toEqual({
+      skillCount: skillsManifest.skillCount,
+      skills,
+    });
+  });
+
+  it("is what browser components read, never the full manifest", () => {
+    const offenders = sourceFiles(APP_DIR).filter((file) => {
+      const src = readFileSync(file, "utf-8");
+      return (
+        /^\s*["']use client["']/m.test(src) &&
+        /["'][^"']*skills-manifest\.json["']/.test(src)
+      );
+    });
+    expect(offenders, "sends every skill's text to visitors").toEqual([]);
   });
 });
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import golemsStats from "../lib/golems-stats.json";
-import skillsManifest from "../lib/skills-manifest.json";
+import skillsIndex from "../lib/skills-index.json";
 
 // Colors matching the docs site theme
 const C = {
@@ -328,7 +328,7 @@ export default function ArchitectureDiagram() {
             {golemsStats.agents.count} agents
           </span>
           <span className="text-[9px]" style={{ color: C.amber, opacity: 0.5 }}>
-            {skillsManifest.skillCount} skills
+            {skillsIndex.skillCount} skills
           </span>
           <span className="text-[9px]" style={{ color: C.cyan, opacity: 0.5 }}>
             {golemsStats.mcp.count} MCP servers

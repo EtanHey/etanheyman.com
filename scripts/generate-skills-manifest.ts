@@ -5,7 +5,7 @@ import {
   existsSync,
   writeFileSync,
 } from "fs";
-import { join } from "path";
+import { dirname, join } from "path";
 import matter from "gray-matter";
 
 const SKILLS_DIR = join(
@@ -15,6 +15,9 @@ const SKILLS_DIR = join(
 const OUTPUT =
   process.env.SKILLS_MANIFEST_OUTPUT ||
   join(import.meta.dirname, "../app/(golems)/golems/lib/skills-manifest.json");
+// AIDEV-NOTE: The few numbers browser components need. The manifest holds the
+// full text of every skill, so a "use client" file must never import it.
+const INDEX_OUTPUT = join(dirname(OUTPUT), "skills-index.json");
 
 // Legacy hand-curated categories for the original skill set. New skills
 // should set `category:` in their SKILL.md frontmatter; anything not
@@ -178,6 +181,7 @@ function generateManifest() {
   }
 
   const skills: Record<string, unknown> = {};
+  const index: Record<string, { evalCount: number; hasFixtures: boolean }> = {};
   const skipped: string[] = [];
   const notPublished: string[] = [];
   const dirs = readdirSync(SKILLS_DIR).filter((d) =>
@@ -270,6 +274,7 @@ function generateManifest() {
         workflows,
         lastModified: statSync(skillMdPath).mtime.toISOString().split("T")[0],
       };
+      index[dir] = { evalCount: evalData.length, hasFixtures };
     } catch (err) {
       skipped.push(dir);
       console.warn(
@@ -285,6 +290,10 @@ function generateManifest() {
   };
 
   writeFileSync(OUTPUT, JSON.stringify(manifest, null, 2));
+  writeFileSync(
+    INDEX_OUTPUT,
+    JSON.stringify({ skillCount: manifest.skillCount, skills: index }, null, 2),
+  );
   console.log(
     `Generated manifest: ${Object.keys(skills).length} skills → ${OUTPUT}`,
   );
