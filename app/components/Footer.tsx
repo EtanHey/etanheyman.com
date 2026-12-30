@@ -6,7 +6,7 @@ import { SocialLinks } from "./SocialLinks";
 const Footer = () => {
   return (
     <footer
-      className="relative z-10 w-full bg-blue-800 px-6 py-8 md:px-12 md:py-10"
+      className="relative z-10 w-full bg-blue-800 px-6 py-8 md:px-12 md:py-10 [body:has([data-page-loading])_&]:hidden"
       role="contentinfo"
       aria-label="Site footer"
     >
