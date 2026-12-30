@@ -38,6 +38,8 @@
 /* Override Next's fill dimensions to expose the contained photo's actual
    bounds for hit testing and measuring both ends of the move. */
 .stage img {
+  /* Measure the final width immediately, including under reduced motion. */
+  transition: none;
   width: auto !important;
   height: auto !important;
   /* A minimum width must never force a taller photo past the stage. */
