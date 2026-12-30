@@ -89,10 +89,12 @@ export function animateProject(
   const listeners = new AbortController();
   const { signal } = listeners;
   let reveal: Animation[] = [];
+  let releaseFrame = 0;
   let y = scrollY;
   function stop() {
     listeners.abort();
     layer.remove();
+    cancelAnimationFrame(releaseFrame);
     for (const animation of reveal) animation.cancel();
     current = undefined;
   }
@@ -122,6 +124,7 @@ export function animateProject(
 
     // Switch to the actual DOM for the last paint, including native text
     // rasterisation, the hover lift and the card's clipped corners.
+    cancelAnimationFrame(releaseFrame);
     for (const animation of reveal) animation.cancel();
     reveal = [];
     const nodes = [layer, target.title.node, target.description.node];
@@ -144,6 +147,7 @@ export function animateProject(
     const span =
       ((reverse ? (phone ? 70 : 90) : phone ? 90 : 120) * Math.abs(rate)) /
       duration;
+    const fades: Animation[] = [];
     for (const surface of surfaces) {
       const opacity = getComputedStyle(surface).opacity;
       const fade = surface.animate(
@@ -165,7 +169,19 @@ export function animateProject(
       fade.currentTime = time;
       fade.updatePlaybackRate(rate);
       reveal.push(fade);
+      fades.push(fade);
     }
+    // Even at opacity 1 a paused compositor layer changes text and gradient
+    // rasterisation. Drop it once the fade completes, before the DOM handoff.
+    function releaseFade() {
+      const progress = Number(animations[0].currentTime) / duration;
+      if ((reverse ? 1 - progress : progress) >= 0.5 + span) {
+        for (const fade of fades) fade.cancel();
+      } else {
+        releaseFrame = requestAnimationFrame(releaseFade);
+      }
+    }
+    releaseFade();
     for (const node of nodes) {
       const start = (node === layer) !== reverse ? "visible" : "hidden";
       const end = start === "visible" ? "hidden" : "visible";
