@@ -123,6 +123,13 @@ export function animateProject(
     return animation;
   }
 
+  const heroFade = [
+    { opacity: 0 },
+    { opacity: 0, offset: 0.5 },
+    { opacity: 1 },
+  ];
+  const returningCopy: { node: HTMLElement; frames: Keyframe[] }[] = [];
+
   function play(target: Panel, reverse: boolean) {
     y = scrollY;
     // Start both journeys at zero. Only a change of destination reverses
@@ -140,6 +147,19 @@ export function animateProject(
     cancelAnimationFrame(releaseFrame);
     for (const animation of reveal) animation.cancel();
     reveal = [];
+    // A Back turned towards the heading needs the opening copy fade.
+    // Keep these effects on the same clock as the moving first word.
+    for (const { node, frames } of returningCopy) {
+      const fade = node.animate(reverse ? frames : heroFade, {
+        id: "project-panel",
+        duration,
+        direction,
+        fill: "both",
+      });
+      fade.currentTime = time;
+      fade.updatePlaybackRate(rate);
+      reveal.push(fade);
+    }
     backdrop?.remove();
     if (!reverse && card.picture) {
       // Keep the picture at its source coordinates. Only the mark moves.
@@ -184,7 +204,7 @@ export function animateProject(
         grid = grid.parentElement;
       }
     } else if (main) surfaces.push(main);
-    const startFade = reverse ? 0.5 : 1 / 3;
+    const startFade = reverse ? (back ? 0.25 : 0.5) : 1 / 3;
     const span =
       ((reverse ? (phone ? 70 : 90) : phone ? 90 : 120) * Math.abs(rate)) /
       duration;
@@ -195,8 +215,8 @@ export function animateProject(
         reverse
           ? [
               { opacity },
-              { opacity, offset: 0.5 - span },
-              { opacity: 0, offset: 0.5 },
+              { opacity, offset: 1 - startFade - span },
+              { opacity: 0, offset: 1 - startFade },
               { opacity: 0 },
             ]
           : [
@@ -263,7 +283,7 @@ export function animateProject(
           { transform: "scale(0.25)" },
           { transform: "scale(1)" },
         ]);
-        const span = phone ? 70 / 160 : 90 / 210;
+        const span = phone ? 40 / 160 : 50 / 210;
         animate(
           tile,
           [{ opacity: 0 }, { opacity: 0, offset: 1 - span }, { opacity: 1 }],
@@ -294,17 +314,25 @@ export function animateProject(
     // Keep the first word on one continuous baseline. Retire the rest before
     // revealing the new line breaks and unclamped description.
     for (const side of [card, hero]) {
-      const fade =
-        side === card
-          ? [{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }]
-          : [
-              { opacity: 0 },
-              { opacity: 0, offset: back ? 0.94 : 0.5 },
-              { opacity: 1 },
-            ];
+      function fadeCopy(node: HTMLElement, summary: boolean) {
+        if (side === card) {
+          animate(
+            node,
+            [{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }],
+            "linear",
+          );
+        } else if (back) {
+          returningCopy.push({
+            node,
+            frames: summary
+              ? [{ opacity: 0 }, { opacity: 0 }]
+              : [{ opacity: 0 }, { opacity: 0, offset: 0.94 }, { opacity: 1 }],
+          });
+        } else {
+          animate(node, heroFade, "linear");
+        }
+      }
       for (const key of ["title", "description"] as const) {
-        // The expanded summary would paint across the adjacent card.
-        if (back && side === hero && key === "description") continue;
         const part = side[key];
         const copy = part.node.cloneNode(true) as HTMLElement;
         Object.assign(copy.style, {
@@ -326,7 +354,7 @@ export function animateProject(
           }),
         );
         if (key === "description") {
-          animate(copy, fade, "linear");
+          fadeCopy(copy, true);
           continue;
         }
         copy.dataset.flightTitle = "";
@@ -335,7 +363,7 @@ export function animateProject(
         const rest = document.createElement("span");
         rest.textContent = label.slice(first.length);
         copy.replaceChildren(first, rest);
-        animate(rest, fade, "linear");
+        fadeCopy(rest, false);
         const value = side === card ? 1 : 0;
         animate(
           copy,
