@@ -46,6 +46,7 @@ export function JourneyViewer({
   const motion = useRef<ReturnType<typeof journeyMotion>>(undefined);
   const closing = useRef(false);
   const returnFocus = useRef(selection.opener);
+  const swiped = useRef(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   function cancelMotion() {
@@ -219,12 +220,17 @@ export function JourneyViewer({
       </div>
       <div
         className={styles.stage}
+        onPointerDown={() => {
+          swiped.current = false;
+        }}
         onClick={(event) => {
-          if (event.target === event.currentTarget) close(event.detail > 0);
+          if (!swiped.current && event.target === event.currentTarget)
+            close(event.detail > 0);
         }}
         onTouchStart={({ touches }) => {
+          swiped.current = false;
           touch.current =
-            touches.length === 1
+            touches.length === 1 && (window.visualViewport?.scale ?? 1) <= 1
               ? { x: touches[0].clientX, y: touches[0].clientY }
               : null;
         }}
@@ -234,11 +240,14 @@ export function JourneyViewer({
         onTouchEnd={({ changedTouches }) => {
           const start = touch.current;
           touch.current = null;
-          if (!start) return;
+          if (!start || (window.visualViewport?.scale ?? 1) > 1) return;
           const dx = changedTouches[0].clientX - start.x;
           const dy = changedTouches[0].clientY - start.y;
           const direction = swipeDirection(dx, dy);
-          if (direction) change(direction);
+          if (direction) {
+            swiped.current = true;
+            change(direction);
+          }
         }}
       >
         <Image
