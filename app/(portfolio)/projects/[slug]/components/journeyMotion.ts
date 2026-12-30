@@ -74,11 +74,12 @@ export function journeyMotion(
       ],
       timing,
     ),
+    // Visibility keeps the resting thumbnail on its original paint layer.
     thumb.animate(
       [
-        { opacity: 1, easing: "steps(1, end)" },
-        { opacity: 0, offset: 0.00001 },
-        { opacity: 0 },
+        { visibility: "visible", easing: "steps(1, end)" },
+        { visibility: "hidden", offset: 0.00001 },
+        { visibility: "hidden" },
       ],
       timing,
     ),

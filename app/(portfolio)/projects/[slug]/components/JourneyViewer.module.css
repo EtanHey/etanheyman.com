@@ -22,6 +22,7 @@
   position: absolute;
   inset: 0;
   background: #00001f;
+  will-change: opacity;
   cursor: zoom-out;
 }
 
@@ -43,6 +44,7 @@
   max-height: 100%;
   margin: auto;
   object-fit: contain;
+  will-change: transform, opacity;
   cursor: default;
   user-select: none;
 }
