@@ -114,10 +114,18 @@ test("browsing reserves the wide photo's width before it loads", async ({
     .getByRole("button", { name: "View Studio portrait" })
     .press("Enter");
   const wide = photos(page).getByRole("img", { name: "Wide artwork" });
+  const expectedWidth = Math.min(540, page.viewportSize()!.width - 32);
   try {
     await photos(page).getByRole("button", { name: "Previous photo" }).click();
     const pending = await wide.evaluate(async (img: HTMLImageElement) => {
       await new Promise(requestAnimationFrame);
+      const widths = new Set<number>();
+      function sample() {
+        widths.add(img.getBoundingClientRect().width);
+        img.dataset.widths = JSON.stringify([...widths]);
+        if (!img.complete) requestAnimationFrame(sample);
+      }
+      sample();
       return {
         complete: img.complete,
         width: img.getBoundingClientRect().width,
@@ -125,14 +133,18 @@ test("browsing reserves the wide photo's width before it loads", async ({
     });
     expect(pending).toEqual({
       complete: false,
-      width: Math.min(540, page.viewportSize()!.width - 32),
+      width: expectedWidth,
     });
   } finally {
     release();
   }
-  await wide.evaluate((img: HTMLImageElement) => img.decode());
-  await expect(wide).toHaveCSS(
-    "width",
-    Math.min(540, page.viewportSize()!.width - 32) + "px",
+  await wide.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    await new Promise(requestAnimationFrame);
+  });
+  await expect(wide).toHaveAttribute(
+    "data-widths",
+    JSON.stringify([expectedWidth]),
   );
+  await expect(wide).toHaveCSS("width", expectedWidth + "px");
 });

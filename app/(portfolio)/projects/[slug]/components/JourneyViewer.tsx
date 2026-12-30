@@ -54,6 +54,12 @@ export function JourneyViewer({
     motion.current = undefined;
   }
 
+  // Each keyed image needs its own ratio before the first paint or measurement.
+  useLayoutEffect(() => {
+    const thumb = thumbnails.current.get(picture.id)?.querySelector("img");
+    if (thumb) setPhotoRatio(image.current!, thumb);
+  }, [picture.id, thumbnails]);
+
   useLayoutEffect(() => {
     const modal = dialog.current!;
     const root = document.documentElement;
@@ -62,9 +68,6 @@ export function JourneyViewer({
     root.style.overflow = "hidden";
     modal.showModal();
 
-    // The decoded thumbnail supplies the ratio before the first measurement.
-    const thumb = selection.opener.querySelector("img");
-    if (thumb) setPhotoRatio(image.current!, thumb);
     if (selection.animate) {
       motion.current = journeyMotion(
         selection.opener,
