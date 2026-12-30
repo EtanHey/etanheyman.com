@@ -50,6 +50,13 @@ export function measureProject(panel: HTMLElement) {
     anchor,
     picture: picture && { node: picture, box: picture.getBoundingClientRect() },
     logo,
+    tile:
+      !anchor && image?.parentElement
+        ? {
+            node: image.parentElement,
+            box: image.parentElement.getBoundingClientRect(),
+          }
+        : undefined,
     baseline,
     viewport: innerWidth,
     scroll: scrollY,
@@ -87,7 +94,9 @@ export function animateProject(
   const phone = matchMedia("(max-width: 767px)").matches;
   const duration = phone ? 210 : 280;
   const direction = back ? "reverse" : "normal";
-  const easing = "cubic-bezier(0.77, 0, 0.175, 1)";
+  const easing = back
+    ? "cubic-bezier(0.68, 0, 0.77, 0)"
+    : "cubic-bezier(0.77, 0, 0.175, 1)";
   const animations: Animation[] = [];
   const listeners = new AbortController();
   const { signal } = listeners;
@@ -235,6 +244,28 @@ export function animateProject(
 
   try {
     if (card.logo && hero.logo) {
+      // The hero unmounts before Back paints. Keep its tile at the source
+      // behind both travelling elements while the mark lifts away.
+      if (back && hero.tile) {
+        const { node, box } = hero.tile;
+        const tile = node.cloneNode(true) as HTMLElement;
+        tile.querySelector("[data-project-logo]")?.remove();
+        Object.assign(tile.style, {
+          position: "absolute",
+          zIndex: "auto",
+          left: box.x + "px",
+          top: box.y + "px",
+          width: box.width + "px",
+          height: box.height + "px",
+        });
+        layer.append(tile);
+        const span = phone ? 70 / 160 : 90 / 210;
+        animate(
+          tile,
+          [{ opacity: 0 }, { opacity: 0, offset: 1 - span }, { opacity: 1 }],
+          "linear",
+        );
+      }
       const mark = document.createElement("img");
       mark.alt = "";
       mark.src = card.logo.node.currentSrc || card.logo.node.src;
@@ -262,7 +293,11 @@ export function animateProject(
       const fade =
         side === card
           ? [{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }]
-          : [{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }];
+          : [
+              { opacity: 0 },
+              { opacity: 0, offset: back ? 0.82 : 0.5 },
+              { opacity: 1 },
+            ];
       for (const key of ["title", "description"] as const) {
         const part = side[key];
         const copy = part.node.cloneNode(true) as HTMLElement;

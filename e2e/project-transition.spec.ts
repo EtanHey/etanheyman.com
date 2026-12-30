@@ -160,8 +160,5 @@ test("Back from a missing project never flies between cards", async ({
   });
   await page.goBack();
   await expect(card.locator("h3")).toBeVisible();
-  await expect(page.locator("body")).not.toHaveAttribute(
-    "data-saw-flight",
-    "yes",
-  );
+  await expect(page.locator("body")).toHaveAttribute("data-saw-flight", "no");
 });
