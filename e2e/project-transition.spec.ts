@@ -90,26 +90,78 @@ test("a fresh Back starts every project animation at a positive rate", async ({
 
   // Capture the new layer before it can finish. updatePlaybackRate applies
   // asynchronously, so read each rate only once its pending play resolves.
-  const rates = await page.evaluate(
+  const timings = await page.evaluate(
     () =>
-      new Promise<number[]>((resolve, reject) => {
-        const observer = new MutationObserver(() => {
-          if (!document.querySelector("[data-project-flight]")) return;
-          observer.disconnect();
-          const animations = document
-            .getAnimations()
-            .filter((animation) => animation.id === "project-panel");
-          Promise.all(animations.map((animation) => animation.ready)).then(
-            (ready) =>
-              resolve(ready.map((animation) => animation.playbackRate)),
-            reject,
-          );
-        });
-        observer.observe(document.body, { childList: true });
-        history.back();
-      }),
+      new Promise<{ rate: number; direction: PlaybackDirection }[]>(
+        (resolve, reject) => {
+          const observer = new MutationObserver(() => {
+            if (!document.querySelector("[data-project-flight]")) return;
+            observer.disconnect();
+            const animations = document
+              .getAnimations()
+              .filter((animation) => animation.id === "project-panel");
+            Promise.all(animations.map((animation) => animation.ready)).then(
+              (ready) =>
+                resolve(
+                  ready.map((animation) => ({
+                    rate: animation.playbackRate,
+                    direction: animation.effect!.getTiming().direction!,
+                  })),
+                ),
+              reject,
+            );
+          });
+          observer.observe(document.body, { childList: true });
+          history.back();
+        },
+      ),
   );
-  expect(rates.length).toBeGreaterThan(0);
-  expect(Math.min(...rates)).toBeGreaterThan(0);
+  expect(timings.length).toBeGreaterThan(0);
+  for (const timing of timings) {
+    expect(timing.rate).toBeGreaterThan(0);
+    expect(timing.direction).toBe("reverse");
+  }
   await expect(card.locator("h3")).toBeVisible();
+});
+
+test("Back from a missing project never flies between cards", async ({
+  page,
+}, testInfo) => {
+  await installFixtureRoutes(page, testInfo.project.use.baseURL);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  // Change the slug in both the rendered link and its hydration data. Let
+  // Next handle the missing project itself so the client stays mounted.
+  await page.route("**/projects", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replaceAll("brainlayer", "absentdemo");
+    await route.fulfill({ response, body });
+  });
+  await page.goto("/projects", { waitUntil: "networkidle" });
+  const card = page.locator('main a[href="/projects/absentdemo"]:has(h3)');
+  await card.evaluate((link) =>
+    link.scrollIntoView({ behavior: "instant", block: "center" }),
+  );
+  await card.click();
+  await expect(page).toHaveURL(/\/projects\/absentdemo$/);
+  // Next can send 200 before the streamed notFound boundary resolves.
+  const response = await page.request.get(page.url());
+  expect(await response.text()).toContain("NEXT_HTTP_ERROR_FALLBACK;404");
+  await expect(page.locator("[data-project-heading]")).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await page.evaluate(() => {
+    document.body.dataset.sawFlight = "no";
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (node instanceof Element && node.matches("[data-project-flight]"))
+            document.body.dataset.sawFlight = "yes";
+    });
+    observer.observe(document.body, { childList: true });
+  });
+  await page.goBack();
+  await expect(card.locator("h3")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute(
+    "data-saw-flight",
+    "yes",
+  );
 });

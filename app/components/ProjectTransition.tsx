@@ -9,6 +9,7 @@ import {
 import { animateProject, measureProject } from "./project-flight";
 
 interface Trip {
+  destination: "card" | "heading";
   list: string;
   detail: string;
   scroll: number;
@@ -46,6 +47,7 @@ export function rememberProject(event: MouseEvent<HTMLAnchorElement>) {
   if (!panel) return;
   const motion = event.detail > 0;
   pending = {
+    destination: "heading",
     list: location.href,
     detail: link.href,
     scroll: scrollY,
@@ -63,7 +65,12 @@ export function useProjectPanel(
   useLayoutEffect(() => {
     const trip = pending;
     const panel = ref.current;
-    if (!trip || !panel || location.href !== (back ? trip.list : trip.detail))
+    if (
+      !trip ||
+      trip.destination !== role ||
+      !panel ||
+      location.href !== (back ? trip.list : trip.detail)
+    )
       return;
     if (back && panel.closest("a")?.href !== trip.detail) return;
 
@@ -115,6 +122,7 @@ export function useProjectPanel(
         arrival?.viewport === innerWidth && arrival.scroll === scrollY;
       pending = {
         ...trip,
+        destination: back ? "heading" : "card",
         scroll: back ? scrollY : trip.scroll,
         detailScroll: back ? trip.detailScroll : scrollY,
         from: keyboard
@@ -124,7 +132,7 @@ export function useProjectPanel(
             : departure(panel, trip.motion),
       };
     };
-  }, [back, onHover]);
+  }, [back, onHover, role]);
   return ref;
 }
 
