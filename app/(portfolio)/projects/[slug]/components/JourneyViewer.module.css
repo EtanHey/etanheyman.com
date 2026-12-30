@@ -21,7 +21,7 @@
 .surround {
   position: absolute;
   inset: 0;
-  background: #060b1b;
+  background: #00001f;
   cursor: zoom-out;
 }
 
@@ -38,6 +38,7 @@
 .stage img {
   width: auto !important;
   height: auto !important;
+  min-width: min(540px, 100%);
   max-width: 100%;
   max-height: 100%;
   margin: auto;
@@ -97,8 +98,9 @@
 
 .caption span {
   display: block;
-  color: var(--color-blue-200);
-  font: 13px/1.6 var(--font-mono, monospace);
+  opacity: 0.7;
+  font-size: 0.8em;
+  line-height: 1.6;
 }
 
 @media (hover: hover) and (pointer: fine) {
