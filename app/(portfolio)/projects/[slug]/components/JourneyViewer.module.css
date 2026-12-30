@@ -57,7 +57,7 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background: #18243c;
+  background: rgb(0 83 164 / 45%);
   color: white;
   cursor: pointer;
 }
