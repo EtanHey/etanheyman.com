@@ -36,6 +36,7 @@ export function JourneyViewer({
   const surround = useRef<HTMLDivElement>(null);
   const motion = useRef<ReturnType<typeof journeyMotion>>(undefined);
   const closing = useRef(false);
+  const returnFocus = useRef(selection.opener);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   function cancelMotion() {
@@ -75,18 +76,35 @@ export function JourneyViewer({
       modal.close();
       root.style.overflow = overflow;
       root.style.scrollbarGutter = scrollbarGutter;
-      selection.opener.focus({ preventScroll: true });
+      const destination = returnFocus.current.isConnected
+        ? returnFocus.current
+        : selection.opener;
+      destination.focus({ preventScroll: true });
     };
   }, [selection]);
 
   function close(animate: boolean) {
+    const target = thumbnails.current.get(picture.id);
+    returnFocus.current = target ?? selection.opener;
+    const bounds = returnFocus.current.getBoundingClientRect();
+    if (
+      bounds.bottom <= 0 ||
+      bounds.top >= innerHeight ||
+      bounds.right <= 0 ||
+      bounds.left >= innerWidth
+    ) {
+      returnFocus.current.scrollIntoView({
+        behavior: "instant",
+        block: "nearest",
+        inline: "nearest",
+      });
+    }
     if (!animate) {
       dismiss();
       return;
     }
     if (closing.current) return;
     closing.current = true;
-    const target = thumbnails.current.get(id);
     if (motion.current && target === selection.opener && target.isConnected) {
       motion.current.reverse();
     } else {
