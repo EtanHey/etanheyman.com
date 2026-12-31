@@ -4,6 +4,17 @@ import { describe, expect, it } from "vitest";
 import { ClaudeUIMockup } from "@/app/(portfolio)/projects/[slug]/components/ClaudeUIMockup";
 
 describe("ClaudeUIMockup", () => {
+  it("highlights the selected result without drawing a gutter trace", () => {
+    const html = renderToStaticMarkup(createElement(ClaudeUIMockup));
+    expect(html).not.toContain("data-trace");
+    const rows = html.match(
+      /<div[^>]*style="[^"]*opacity:0\.55[^"]*"[^>]*>.*?<\/div>/g,
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows![0]).toContain("#2  RLS");
+    expect(rows![1]).toContain("configuring");
+  });
+
   it("renders the whole exchange and links both code samples to source lines before hydration", () => {
     const html = renderToStaticMarkup(createElement(ClaudeUIMockup));
     expect(html).toContain("How did I implement the auth middleware?");
@@ -57,6 +68,7 @@ describe("ClaudeUIMockup", () => {
       }),
     );
     expect(html.match(/aria-pressed/g)).toHaveLength(1);
+    expect(html).not.toContain("opacity:0.55");
     expect(html).toMatch(
       /<button[^>]+aria-pressed[^>]*>[^<]*<code[^>]*>one\.ts<\/code><\/button>/,
     );

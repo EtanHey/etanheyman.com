@@ -21,7 +21,7 @@ type ConversationMessage =
 interface ClaudeUIMockupProps {
   /** Accent color for tool calls and highlights */
   accentColor?: string;
-  /** @deprecated The entire transcript is always visible. */
+  /** Play the introductory source flight on the built-in transcript. */
   autoplay?: boolean;
   /** Conversation script to render */
   messages?: ConversationMessage[];
@@ -60,6 +60,11 @@ const DEFAULT_MESSAGES: ConversationMessage[] = [
     text: "Based on your codebase history, you implemented JWT auth middleware in `shared/auth.ts` on Feb 12. The pattern uses RS256 signing with refresh token rotation. The middleware calls `verifyToken()` which checks the Supabase JWT and extracts the user ID for downstream handlers.",
   },
 ];
+
+const defaultResults = DEFAULT_MESSAGES.find(
+  (message) => message.type === "tool_result",
+)!.lines;
+const secondResult = defaultResults.findIndex((line) => line.startsWith("#2 "));
 
 type Reference = {
   key: string;
@@ -123,7 +128,6 @@ function references(messages: ConversationMessage[]) {
 }
 
 const travel = "cubic-bezier(0.77, 0, 0.175, 1)";
-const exit = "cubic-bezier(0.23, 1, 0.32, 1)";
 
 function fragment(node: Element | null) {
   if (!node) return;
@@ -133,137 +137,129 @@ function fragment(node: Element | null) {
   if (rects.length === 1 && rects[0].width && rects[0].height) return rects[0];
 }
 
-function measure(root: HTMLElement) {
-  const source = root.querySelector("[data-source]");
-  const from = fragment(source);
-  const to = fragment(root.querySelector("button[aria-pressed=true] code"));
-  const result = source?.closest("[data-result]")?.getBoundingClientRect();
-  if (!from || !to || !result || to.bottom <= from.bottom) return;
-  const box = root.getBoundingClientRect();
-  const start = Math.round(from.bottom - box.top);
-  const end = Math.round(to.bottom - box.top);
-  // Stay just outside the column so even a flush-left answer stays legible.
-  const edge = Math.round(result.left - box.left) - 3;
-  if (edge < 0 || !box.width || !box.height) return;
-  const x = (left: number, top: number, width: number) =>
-    `translate(${Math.round(left)}px, ${top}px) scaleX(${Math.round(width)})`;
-  const y = (height: number) =>
-    `translate(${edge}px, ${start}px) scaleY(${height})`;
-  return [
-    {
-      start: x(from.right - box.left - 1, start, 1),
-      end: x(from.left - box.left, start, from.width),
-    },
-    { start: y(1), end: y(end - start) },
-    {
-      start: x(to.left - box.left, end, 1),
-      end: x(to.left - box.left, end, to.width),
-    },
-  ];
+// Keep the real button in flow and hit-testable throughout the flight.
+function fly(root: HTMLElement, interrupted?: DOMRect) {
+  const button = root.querySelector<HTMLButtonElement>(
+    "button[aria-pressed=true]",
+  );
+  const code = button?.querySelector("code");
+  const from = interrupted ?? fragment(root.querySelector("[data-source]"));
+  const to = fragment(code ?? null);
+  if (!button || !code || !from || !to) return;
+
+  const chip = code.cloneNode(true) as HTMLElement;
+  chip.setAttribute("aria-hidden", "true");
+  chip.classList.add(
+    "absolute",
+    "left-0",
+    "top-0",
+    "pointer-events-none",
+    "whitespace-nowrap",
+  );
+  chip.style.lineHeight = getComputedStyle(code).lineHeight;
+  chip.style.backgroundColor = "#222232";
+  root.append(chip);
+  const text = fragment(chip);
+  if (!text) {
+    chip.remove();
+    return;
+  }
+  // Anchor the glyphs, excluding the chip padding, in transcript coordinates.
+  const box = chip.getBoundingClientRect();
+  chip.style.transformOrigin = `${text.x - box.x}px ${text.y - box.y}px`;
+  const pose = (rect: DOMRect) =>
+    `translate(${rect.x - text.x}px, ${rect.y - text.y}px) scale(${rect.width / text.width}, ${rect.height / text.height})`;
+  button.style.opacity = "0";
+  const animation = chip.animate(
+    [{ transform: pose(from) }, { transform: pose(to) }],
+    { duration: 420, easing: travel, fill: "forwards" },
+  );
+  const stop = () => {
+    animation.onfinish = null;
+    animation.cancel();
+    chip.remove();
+    button.style.removeProperty("opacity");
+  };
+  animation.onfinish = stop;
+  return { chip, stop };
 }
 
-// AIDEV-NOTE: Reuse exactly three rules. Freeze the composited pose before
-// replacing an unfinished trace, and relocate only while a rule is invisible.
-function paint(
-  rules: HTMLElement[],
-  pose: ReturnType<typeof measure>,
-  animate: boolean,
-  phone: boolean,
-) {
-  const previous = rules.map((rule) => {
-    const style = getComputedStyle(rule);
-    return { transform: style.transform, opacity: Number(style.opacity) };
-  });
-  const clearing = previous.some((p) => p.opacity > 0);
-  const fade = clearing ? (phone && pose ? 70 : 110) : 0;
-  rules.forEach((rule, i) => {
-    rule.getAnimations().forEach((animation) => animation.cancel());
-    const target = pose?.[i];
-    const gutter = i === 1;
-    const rest = {
-      transform: target?.end ?? "none",
-      opacity: gutter || !target ? 0 : 1,
-    };
-    Object.assign(rule.style, rest);
-    if (!animate) return;
-
-    const old = previous[i];
-    if (!target || (phone && gutter)) {
-      if (old.opacity)
-        rule.animate([old, { ...old, opacity: 0 }], {
-          duration: 110,
-          easing: exit,
-        });
-      return;
-    }
-    const start = fade + (phone ? 0 : [0, 140, 400][i]);
-    const duration = phone ? 140 : fade + 540;
-    const frames: Keyframe[] = [];
-    if (fade)
-      frames.push(
-        { ...old, offset: 0, easing: exit },
-        { ...old, opacity: 0, offset: fade / duration },
-      );
-    const origin = { transform: phone ? target.end : target.start, opacity: 0 };
-    frames.push(
-      { ...origin, offset: fade / duration },
-      { ...origin, offset: start / duration, easing: travel },
-      {
-        transform: target.end,
-        opacity: 1,
-        offset: phone ? 1 : (start + (gutter ? 260 : 140)) / duration,
-        easing: exit,
-      },
-      { ...rest, offset: 1 },
-    );
-    rule.animate(frames, duration);
-  });
-}
-
-function useTrace(selected: string | null, messages: ConversationMessage[]) {
+function useTrace(selected: string | null, autoplay: boolean) {
   const transcript = useRef<HTMLDivElement>(null);
+  const interacted = useRef(false);
   const animateNext = useRef(false);
+  const flight = useRef<ReturnType<typeof fly>>(undefined);
   useLayoutEffect(() => {
     const root = transcript.current!;
-    const rules = Array.from(
-      root.querySelectorAll<HTMLElement>("[data-trace] > span"),
-    );
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const phone = window.matchMedia("(max-width: 639px)");
-    let last = "";
-    function update(animate: boolean) {
-      const pose = selected ? measure(root) : undefined;
-      const key = JSON.stringify([pose, reduced.matches, phone.matches]);
-      if (key === last) return;
-      last = key;
-      root.toggleAttribute("data-measured", Boolean(pose));
-      paint(
-        rules,
-        pose,
-        animate && !reduced.matches && (!selected || !!pose),
-        phone.matches,
-      );
-    }
-    update(animateNext.current);
-    animateNext.current = false;
-
-    const settle = () => update(false);
-    const observer = new ResizeObserver(settle);
-    observer.observe(root);
-    root
-      .querySelectorAll("[data-result], p")
-      .forEach((el) => observer.observe(el));
+    const settle = () => {
+      flight.current?.stop();
+      flight.current = undefined;
+      root.removeAttribute("data-transition");
+    };
+    const input = () => {
+      interacted.current = true;
+    };
+    const keyboard = () => {
+      input();
+      settle();
+    };
+    const resize = new ResizeObserver(() => {
+      if (root.clientWidth !== width || root.clientHeight !== height) settle();
+      width = root.clientWidth;
+      height = root.clientHeight;
+    });
+    let width = root.clientWidth,
+      height = root.clientHeight;
+    resize.observe(root);
+    root.addEventListener("pointerdown", input);
+    root.addEventListener("keydown", keyboard);
+    root.addEventListener("focusin", input);
+    reduced.addEventListener("change", keyboard);
     document.fonts.addEventListener("loadingdone", settle);
-    reduced.addEventListener("change", settle);
-    phone.addEventListener("change", settle);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.99) return;
+        observer.disconnect();
+        if (interacted.current || reduced.matches) return;
+        interacted.current = true;
+        flight.current = fly(root);
+      },
+      { threshold: 0.99 },
+    );
+    if (autoplay && !reduced.matches) observer.observe(root);
     return () => {
       observer.disconnect();
+      resize.disconnect();
+      root.removeEventListener("pointerdown", input);
+      root.removeEventListener("keydown", keyboard);
+      root.removeEventListener("focusin", input);
+      reduced.removeEventListener("change", keyboard);
       document.fonts.removeEventListener("loadingdone", settle);
-      reduced.removeEventListener("change", settle);
-      phone.removeEventListener("change", settle);
+      settle();
     };
-  }, [selected, messages]);
-  return { transcript, animateNext };
+  }, [autoplay]);
+
+  useLayoutEffect(() => {
+    const previous = flight.current;
+    const origin = previous?.chip.isConnected
+      ? fragment(previous.chip)
+      : undefined;
+    previous?.stop();
+    flight.current =
+      selected && animateNext.current
+        ? fly(transcript.current!, origin)
+        : undefined;
+    animateNext.current = false;
+  }, [selected]);
+
+  function activate(pointer: boolean) {
+    interacted.current = true;
+    animateNext.current =
+      pointer && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    transcript.current?.toggleAttribute("data-transition", animateNext.current);
+  }
+  return { transcript, activate };
 }
 
 function UserMessage({
@@ -358,6 +354,8 @@ function ToolResultBlock({
   pairs: Reference[];
   selected: string | null;
 }) {
+  // Only the built-in sample has known result boundaries.
+  const isolateFirst = lines === defaultResults && selected !== null;
   return (
     <div
       data-result
@@ -394,7 +392,7 @@ function ToolResultBlock({
                 data-source={active ? "" : undefined}
                 className={
                   active
-                    ? "underline decoration-2 underline-offset-2 group-data-[measured]/transcript:no-underline"
+                    ? "text-white underline decoration-2 underline-offset-2"
                     : undefined
                 }
               >
@@ -406,8 +404,9 @@ function ToolResultBlock({
           return (
             <div
               key={i}
+              style={{ opacity: isolateFirst && i >= secondResult ? 0.55 : 1 }}
               id={matches.length ? id + row : undefined}
-              className="font-mono text-[0.65rem] leading-relaxed text-[#94A3B8] md:text-[0.7rem]"
+              className="font-mono text-[0.65rem] leading-relaxed text-[#94A3B8] motion-safe:group-data-[transition]/transcript:transition-opacity motion-safe:group-data-[transition]/transcript:duration-[160ms] md:text-[0.7rem]"
             >
               {content}
               {line === "" ? "\u00A0" : line.slice(cursor)}
@@ -422,6 +421,7 @@ function ToolResultBlock({
 export function ClaudeUIMockup({
   accentColor = "#6366F1",
   messages = DEFAULT_MESSAGES,
+  autoplay = true,
 }: ClaudeUIMockupProps) {
   const id = useId();
   const pairs = useMemo(() => references(messages), [messages]);
@@ -434,7 +434,10 @@ export function ClaudeUIMockup({
     pairs.find(
       (pair) => choice && pair.key === choice.key && pair.term === choice.term,
     )?.key ?? null;
-  const { transcript, animateNext } = useTrace(selected, messages);
+  const { transcript, activate } = useTrace(
+    selected,
+    autoplay && messages === DEFAULT_MESSAGES,
+  );
   const ink = `color-mix(in srgb, ${accentColor} 68%, white)`;
 
   return (
@@ -527,13 +530,13 @@ export function ClaudeUIMockup({
                           <button
                             key={j}
                             type="button"
-                            className={`cursor-pointer rounded underline decoration-dotted underline-offset-[3px] hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2 active:brightness-125 ${selected === pair.key ? "group-[:not([data-measured])]/transcript:decoration-solid group-[:not([data-measured])]/transcript:decoration-2" : ""}`}
+                            className={`cursor-pointer rounded underline decoration-dotted underline-offset-[3px] hover:decoration-solid focus-visible:outline-2 focus-visible:outline-offset-2 active:brightness-125 ${selected === pair.key ? "decoration-solid decoration-2" : ""}`}
                             style={{ color: ink, outlineColor: ink }}
                             aria-label={`Trace ${pair.term} to its source`}
                             aria-pressed={selected === pair.key}
                             aria-describedby={id + pair.row}
                             onClick={(event) => {
-                              animateNext.current = event.detail !== 0;
+                              activate(event.detail !== 0);
                               setChoice(
                                 selected === pair.key ? undefined : pair,
                               );
@@ -556,18 +559,6 @@ export function ClaudeUIMockup({
               _
             </span>
           </div>
-        </div>
-        <div
-          aria-hidden="true"
-          data-trace
-          className="pointer-events-none absolute inset-0"
-          style={{ color: ink }}
-        >
-          {/* AIDEV-NOTE: Even the site's 0.01ms reduced-motion transition
-              paints the previous position for one frame. Only WAAPI owns these rules. */}
-          <span className="absolute top-0 left-0 h-0.5 w-px origin-top-left bg-current opacity-0 transition-none" />
-          <span className="absolute top-0 left-0 h-px w-0.5 origin-top-left bg-current opacity-0 transition-none" />
-          <span className="absolute top-0 left-0 h-0.5 w-px origin-top-left bg-current opacity-0 transition-none" />
         </div>
       </div>
 
