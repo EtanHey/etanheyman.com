@@ -172,8 +172,11 @@ function fly(
   });
   button.after(copy);
   const chip = copy.querySelector("code")!;
+  // Paint the same accent over the answer surface even while crossing text.
+  const tint = chip.style.backgroundColor;
+  chip.style.background = `linear-gradient(${tint}, ${tint}), #0d0d0d`;
   button.style.opacity = "0";
-  root.setAttribute("data-flying", "");
+  root.toggleAttribute("data-departing", !interrupted?.opacity);
   const animation = copy.animate(
     [
       {
@@ -183,18 +186,20 @@ function fly(
     ],
     { duration: 420, easing: travel, fill: "forwards" },
   );
-  // The unaltered result supplies the first frame. Reveal the copy only
-  // as it leaves the line, preserving its painted opacity on retarget.
+  // Keep only the source visible until the copy has moved off its origin.
+  // A translucent overlap would superimpose two sets of letters.
   const reveal = copy.animate(
     [{ opacity: interrupted?.opacity ?? 0 }, { opacity: 1 }],
-    { duration: 105, fill: "forwards" },
+    { duration: 105, easing: "step-end", fill: "forwards" },
   );
+  reveal.onfinish = () => root.removeAttribute("data-departing");
   const stop = () => {
     animation.onfinish = null;
     animation.cancel();
+    reveal.onfinish = null;
     reveal.cancel();
     copy.remove();
-    root.removeAttribute("data-flying");
+    root.removeAttribute("data-departing");
     button.style.removeProperty("opacity");
   };
   animation.onfinish = stop;
@@ -413,7 +418,7 @@ function ToolResultBlock({
                 data-source={active ? "" : undefined}
                 className={
                   active
-                    ? "text-white underline decoration-2 underline-offset-2 group-data-[flying]/transcript:text-inherit group-data-[flying]/transcript:no-underline"
+                    ? "text-white underline decoration-2 underline-offset-2 group-data-[departing]/transcript:text-inherit group-data-[departing]/transcript:no-underline"
                     : undefined
                 }
               >
