@@ -138,50 +138,67 @@ function fragment(node: Element | null) {
 }
 
 // Keep the real button in flow and hit-testable throughout the flight.
-function fly(root: HTMLElement, interrupted?: DOMRect) {
+function fly(
+  root: HTMLElement,
+  interrupted?: { rect: DOMRect; opacity: number },
+) {
   const button = root.querySelector<HTMLButtonElement>(
     "button[aria-pressed=true]",
   );
   const code = button?.querySelector("code");
-  const from = interrupted ?? fragment(root.querySelector("[data-source]"));
+  const from =
+    interrupted?.rect ?? fragment(root.querySelector("[data-source]"));
   const to = fragment(code ?? null);
   if (!button || !code || !from || !to) return;
 
-  const chip = code.cloneNode(true) as HTMLElement;
-  chip.setAttribute("aria-hidden", "true");
-  chip.classList.add(
-    "absolute",
-    "left-0",
-    "top-0",
-    "pointer-events-none",
-    "whitespace-nowrap",
-  );
-  chip.style.lineHeight = getComputedStyle(code).lineHeight;
-  chip.style.backgroundColor = "#222232";
-  root.append(chip);
-  const text = fragment(chip);
-  if (!text) {
-    chip.remove();
-    return;
-  }
-  // Anchor the glyphs, excluding the chip padding, in transcript coordinates.
-  const box = chip.getBoundingClientRect();
-  chip.style.transformOrigin = `${text.x - box.x}px ${text.y - box.y}px`;
-  const pose = (rect: DOMRect) =>
-    `translate(${rect.x - text.x}px, ${rect.y - text.y}px) scale(${rect.width / text.width}, ${rect.height / text.height})`;
+  // Preserve inline code padding, baseline and the button's decoration.
+  // Lay the copy out at its final position so landing needs no translation.
+  const copy = button.cloneNode(true) as HTMLButtonElement;
+  copy.inert = true;
+  copy.setAttribute("aria-hidden", "true");
+  copy.removeAttribute("aria-pressed");
+  copy.removeAttribute("aria-describedby");
+  copy.removeAttribute("aria-label");
+  const bounds = button.getBoundingClientRect();
+  const parent = root.getBoundingClientRect();
+  Object.assign(copy.style, {
+    position: "absolute",
+    pointerEvents: "none",
+    left: `${bounds.left - parent.left}px`,
+    top: `${bounds.top - parent.top}px`,
+    width: `${bounds.width}px`,
+    transformOrigin: `${to.left - bounds.left}px ${to.top - bounds.top}px`,
+    textDecorationStyle: getComputedStyle(button).textDecorationStyle,
+  });
+  button.after(copy);
+  const chip = copy.querySelector("code")!;
   button.style.opacity = "0";
-  const animation = chip.animate(
-    [{ transform: pose(from) }, { transform: pose(to) }],
+  root.setAttribute("data-flying", "");
+  const animation = copy.animate(
+    [
+      {
+        transform: `translate(${from.x - to.x}px, ${from.y - to.y}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+      },
+      { transform: "none" },
+    ],
     { duration: 420, easing: travel, fill: "forwards" },
+  );
+  // The unaltered result supplies the first frame. Reveal the copy only
+  // as it leaves the line, preserving its painted opacity on retarget.
+  const reveal = copy.animate(
+    [{ opacity: interrupted?.opacity ?? 0 }, { opacity: 1 }],
+    { duration: 105, fill: "forwards" },
   );
   const stop = () => {
     animation.onfinish = null;
     animation.cancel();
-    chip.remove();
+    reveal.cancel();
+    copy.remove();
+    root.removeAttribute("data-flying");
     button.style.removeProperty("opacity");
   };
   animation.onfinish = stop;
-  return { chip, stop };
+  return { chip, copy, stop };
 }
 
 function useTrace(selected: string | null, autoplay: boolean) {
@@ -242,9 +259,13 @@ function useTrace(selected: string | null, autoplay: boolean) {
 
   useLayoutEffect(() => {
     const previous = flight.current;
-    const origin = previous?.chip.isConnected
+    const rect = previous?.chip.isConnected
       ? fragment(previous.chip)
       : undefined;
+    const origin =
+      previous && rect
+        ? { rect, opacity: Number(getComputedStyle(previous.copy).opacity) }
+        : undefined;
     previous?.stop();
     flight.current =
       selected && animateNext.current
@@ -392,7 +413,7 @@ function ToolResultBlock({
                 data-source={active ? "" : undefined}
                 className={
                   active
-                    ? "text-white underline decoration-2 underline-offset-2"
+                    ? "text-white underline decoration-2 underline-offset-2 group-data-[flying]/transcript:text-inherit group-data-[flying]/transcript:no-underline"
                     : undefined
                 }
               >
