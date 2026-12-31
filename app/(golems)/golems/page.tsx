@@ -3,6 +3,7 @@ import Image from "next/image";
 import CopyButton from "./components/CopyButton";
 import SkillsShowcase from "./components/SkillsShowcase";
 import golemsStats from "./lib/golems-stats.json";
+import { ADAPTER_SKILLS } from "./lib/named-skills";
 import skillsManifest from "./lib/skills-manifest.json";
 
 /* ── Product cards data ────────────────────────────────────────── */
@@ -1039,9 +1040,8 @@ function CrossAISection() {
             Skills with adapter support
           </p>
           <div className="flex flex-wrap gap-2">
-            {["cmux-agents", "pr-loop", "coach"]
-              .filter((s) => s in skillsManifest.skills)
-              .map((s) => (
+            {ADAPTER_SKILLS.filter((s) => s in skillsManifest.skills).map(
+              (s) => (
                 <Link
                   key={s}
                   href={`/golems/skills/${s}`}
@@ -1049,7 +1049,8 @@ function CrossAISection() {
                 >
                   /{s}
                 </Link>
-              ))}
+              ),
+            )}
           </div>
         </div>
       </div>
