@@ -68,6 +68,7 @@ let current:
 
 export function animateProject(
   url: string,
+  list: string,
   from: Panel,
   to: Panel,
   back: boolean,
@@ -95,11 +96,13 @@ export function animateProject(
   const { signal } = listeners;
   let reveal: Animation[] = [];
   let releaseFrame = 0;
+  let routeFrame = 0;
   let backdrop: HTMLElement | undefined;
   let y = scrollY;
   function stop() {
     listeners.abort();
     layer.remove();
+    cancelAnimationFrame(routeFrame);
     cancelAnimationFrame(releaseFrame);
     for (const animation of reveal) animation.cancel();
     current = undefined;
@@ -356,6 +359,13 @@ export function animateProject(
 
     current = { url, play, stop };
     play(to, back);
+    // This layer lives outside the router tree. A different route may
+    // unmount both panels without another project handoff.
+    function checkRoute() {
+      if (location.href !== list && location.href !== url) return stop();
+      routeFrame = requestAnimationFrame(checkRoute);
+    }
+    routeFrame = requestAnimationFrame(checkRoute);
     const slide = animations[0];
     slide.onfinish = () => {
       if (slide.playState === "finished" && !signal.aborted) stop();

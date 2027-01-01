@@ -95,7 +95,8 @@ export function useProjectPanel(
       const from = trip.from;
       trip.from = undefined;
       arrival = departure(panel, trip.motion);
-      if (from && arrival) animateProject(trip.detail, from, arrival, back);
+      if (from && arrival)
+        animateProject(trip.detail, trip.list, from, arrival, back);
     });
 
     // On a history traversal the address has already changed at unmount.
