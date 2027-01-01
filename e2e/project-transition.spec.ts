@@ -198,6 +198,24 @@ async function latchFlight(
   }, fraction);
 }
 
+test("the returning card is visible even at time zero", async ({
+  page,
+}, info) => {
+  const card = await openList(page, info.project.use.baseURL);
+  await card.click();
+  await expect(page).toHaveURL(/\/projects\/brainlayer$/);
+  const flight = page.locator("[data-project-flight]");
+  await expect(flight).toHaveCount(0);
+  await latchFlight(page, 0);
+  await page.goBack();
+  await expect(flight).toHaveCount(1);
+  const opacity = await card.evaluate((link) =>
+    Number(getComputedStyle(link).opacity),
+  );
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(1);
+});
+
 for (const back of [true, false]) {
   for (const fraction of [0.1, 0.5]) {
     test(`turn ${back ? "Back to Forward" : "Forward to Back"} at ${fraction * 100}%`, async ({

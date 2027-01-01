@@ -220,14 +220,17 @@ export function animateProject(
     for (const surface of surfaces) {
       const opacity = getComputedStyle(surface).opacity;
       // The card sits alongside already-visible neighbours on the first paint.
-      const delay = surface === target.anchor ? 0 : startFade;
+      const cardSurface = surface === target.anchor;
+      const delay = cardSurface ? 0 : startFade;
+      // WAAPI can paint time zero more than once before its clock advances.
+      const initial = cardSurface ? Number(opacity) * 0.25 : 0;
       const fade = surface.animate(
         reverse
           ? [
               { opacity },
               { opacity, offset: 1 - delay - span },
-              { opacity: 0, offset: 1 - delay },
-              { opacity: 0 },
+              { opacity: initial, offset: 1 - delay },
+              { opacity: initial },
             ]
           : [
               { opacity: 0 },
