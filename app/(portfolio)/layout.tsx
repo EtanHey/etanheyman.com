@@ -41,7 +41,7 @@ const nutmeg = localFont({
 export const metadata: Metadata = {
   title: "Etan Heyman — AI Engineer",
   description:
-    "Building open-source tools for AI agents. Creator of Golems: 3 MCP servers, 44 tools — persistent memory, voice I/O, multi-agent orchestration.",
+    "Building open-source tools for AI agents. Creator of Golems: 3 MCP servers for persistent memory, voice I/O, multi-agent orchestration.",
   keywords: [
     "AI engineer",
     "MCP server",
@@ -79,7 +79,7 @@ export const metadata: Metadata = {
     url: "https://etanheyman.com",
     title: "Etan Heyman",
     description:
-      "AI Engineer building open-source tools for AI agents. Creator of the Golems ecosystem: 3 MCP servers, 44 tools.",
+      "AI Engineer building open-source tools for AI agents. Creator of the Golems ecosystem: 3 MCP servers.",
     siteName: "Etan Heyman | AI Engineer",
     images: [
       {
@@ -94,7 +94,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Etan Heyman",
     description:
-      "AI Engineer building open-source tools for AI agents. Creator of the Golems ecosystem: 3 MCP servers, 44 tools.",
+      "AI Engineer building open-source tools for AI agents. Creator of the Golems ecosystem: 3 MCP servers.",
     images: ["/favicon/web-app-manifest-512x512.png"],
   },
   verification: {

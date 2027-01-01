@@ -2,7 +2,6 @@
 // Separate from project-showcase-config to avoid bloating the shared config.
 
 import type { ArchitectureNode } from "./project-showcase-config";
-import golemsStats from "@/app/(golems)/golems/lib/golems-stats.json";
 import { skillStats } from "@/app/(golems)/golems/lib/skill-stats";
 
 export interface CodeExample {
@@ -41,7 +40,7 @@ const architectureData: Record<string, ArchitectureSection[]> = {
     {
       title: "Data Pipeline",
       description:
-        "Every Claude Code session produces JSONL transcripts. BrainLayer's 4-stage pipeline turns these into searchable knowledge. Extract parses session files and detects continuation chains. Classify identifies content types (user messages, AI code, stack traces, file reads) with content-aware length thresholds. Chunk splits text using tree-sitter for code and paragraph boundaries for prose, targeting ~2000 chars per chunk. Embed generates 1024-dim vectors with bge-large-en-v1.5 and stores them in SQLite via sqlite-vec.",
+        "Your coding agents write each session to a JSONL file. BrainLayer turns those files into searchable notes. Extract reads each file on its own. Classify sorts the content (your messages, code, stack traces, file reads) and leaves out noise. Chunk splits prose at paragraphs, aiming at 2,000 characters, and can split code along its syntax with tree-sitter. Embed makes 1024-dimension vectors with bge-large-en-v1.5 and stores them in SQLite through sqlite-vec.",
       diagramNodes: [
         {
           icon: "MessageSquare",
@@ -61,41 +60,30 @@ const architectureData: Record<string, ArchitectureSection[]> = {
     {
       title: "Hybrid Search",
       description:
-        "Vector similarity alone misses exact keyword matches. BrainLayer runs two strategies in parallel: semantic search with 1024-dim embeddings (KNN, 3x oversampling) and FTS5 keyword search for exact hits. Reciprocal Rank Fusion combines both ranked lists with score = 1/(k + rank), where k=60 keeps any single high rank from dominating the final ordering.",
+        "Vector similarity alone misses exact words. BrainLayer runs two searches: by meaning, with 1024-dimension embeddings, and by keyword, with FTS5. Weighted Reciprocal Rank Fusion merges the two ranked lists. By default the keyword side counts for three quarters of the score.",
       codeExample: {
         language: "python",
-        code: `# Reciprocal Rank Fusion (k=60)
+        code: `# Weighted Reciprocal Rank Fusion
 for chunk_id in all_results:
     score = 0.0
     if chunk_id in semantic_results:
-        score += 1.0 / (60 + semantic_rank)
-    if chunk_id in fts_results:
-        score += 1.0 / (60 + fts_rank)
-    fused[chunk_id] = score
-
-return sorted(fused, reverse=True)[:n]`,
-        caption: "Results appearing in both lists get higher scores",
-      },
-    },
-    {
-      title: "Enrichment Pipeline",
-      description:
-        "Raw chunks need structure. A local LLM (GLM-4.7-Flash or Qwen2.5-Coder-14B via MLX on Apple Silicon) enriches each chunk with 10 metadata fields: summary, tags, importance (1-10), intent, primary code symbols, a hypothetical query for HyDE retrieval, epistemic level, version scope, tech debt impact, and external deps. Batches of 50-100 chunks with 5-minute stall detection per chunk.",
-      callout: {
-        title: "Why local LLM?",
-        text: `${golemsStats.brainlayer.chunksDisplay} chunks at ~$0.01/chunk via cloud API = $${Math.round(golemsStats.brainlayer.chunks * 0.01).toLocaleString()}. Local GLM-4.7-Flash costs \$0. Quality is comparable for structured extraction tasks, and a local model does not send the chunk text anywhere.`,
+        score += 0.25 / (60 + semantic_rank)
+    if chunk_id in keyword_results:
+        score += 0.75 / (60 + keyword_rank)
+    fused[chunk_id] = score`,
+        caption: "A result found by both searches adds up both parts",
       },
     },
     {
       title: "Why SQLite",
       description:
-        "Everything lives in a single .db file: SQLite + sqlite-vec for vectors, FTS5 for keywords. Not a compromise. The database ships with the package, needs zero infrastructure, and handles concurrent access from the daemon, MCP server, and enrichment workers via APSW with a 5-second busy timeout.",
+        "Everything lives in a single .db file: sqlite-vec for vectors, FTS5 for keywords. There is no database server to run. WAL mode lets several processes read at once, and a process that finds the database locked waits for its turn: 5 seconds for readers, 30 for writers.",
       comparisonTable: {
         headers: ["", "BrainLayer", "pgvector", "Pinecone", "Chroma"],
         rows: [
           [
             "Deployment",
-            "pip install",
+            "Homebrew",
             "PostgreSQL server",
             "Cloud SaaS",
             "Docker/Cloud",
@@ -116,51 +104,48 @@ return sorted(fused, reverse=True)[:n]`,
     {
       title: "MCP Integration",
       description:
-        "10 MCP tools expose BrainLayer's full capability to any Claude Code session. 3 core memory tools handle search, persistence, and recall. 7 knowledge graph and lifecycle tools add entity extraction, digestion with 3 modes, and real-time pubsub. Started at 14 specialized tools, refined to 10 that cover every use case. BrainBar daemon provides MCP over Unix socket for always-on access.",
+        "BrainBar serves BrainLayer to any MCP client over a Unix socket. A session starts with a small core (search, store, recall, expand), so the tool list stays short. When an agent calls expand_palette, the same connection offers the rest.",
       toolList: [
         {
           name: "brain_search",
-          description:
-            "Semantic + keyword hybrid search across all indexed chunks",
+          description: "Search by meaning and by keyword",
         },
         {
           name: "brain_store",
-          description:
-            "Persist decisions, learnings, bugs, and TODOs with auto-tagging",
+          description: "Save a decision, a lesson or a bug for later sessions",
         },
         {
           name: "brain_recall",
-          description:
-            "Session context, operational history, and work summaries",
+          description: "Session context and database statistics",
+        },
+        {
+          name: "brain_expand",
+          description: "Read what was said around a search result",
+        },
+        {
+          name: "expand_palette",
+          description: "Add the tools below to this session",
         },
         {
           name: "brain_digest",
           description:
-            "3-mode ingestion: full content, faceted tags (Gemini 2.5 Flash), tiered selectivity (T0-T3)",
+            "Store a long text and link the people and projects it knows",
         },
         {
-          name: "brain_entity",
-          description:
-            "Look up known entities in the knowledge graph with relations",
-        },
-        {
-          name: "brain_update",
-          description: "Update, archive, or merge existing memory chunks",
-        },
-        {
-          name: "brain_expand",
-          description:
-            "Drill into search results with surrounding context from the same session",
+          name: "brain_entity / brain_get_person",
+          description: "Look up a project or a person, with relations",
         },
         {
           name: "brain_tags",
-          description:
-            "Discover, search, and suggest tags across the knowledge base",
+          description: "Find the tags in use",
+        },
+        {
+          name: "brain_update / brain_archive / brain_supersede",
+          description: "Change importance or tags, archive or replace a note",
         },
         {
           name: "brain_subscribe / brain_unsubscribe",
-          description:
-            "Pubsub for real-time memory update notifications across sessions",
+          description: "Hear about new notes from other sessions",
         },
       ],
     },
@@ -170,7 +155,7 @@ return sorted(fused, reverse=True)[:n]`,
     {
       title: "Voice Tools Pipeline",
       description:
-        "Two tools, auto-mode detection. voice_speak handles TTS in three modes: announce, brief, consult. voice_ask does full bidirectional Q&A with session booking. The system picks the interaction pattern from context: fire-and-forget for short updates, slower pacing for explanations, full conversation for Q&A.",
+        "voice_speak talks: announce for short updates, brief for explanations, consult before an action. It also keeps silent think notes. It picks the mode from the message when the agent does not name one. voice_ask holds the conversation: it asks, records and transcribes your answer. voice_ask_results reads earlier answers again.",
       diagramNodes: [
         { icon: "Volume2", title: "voice_speak", subtitle: "TTS, auto rate" },
         {
@@ -188,11 +173,11 @@ return sorted(fused, reverse=True)[:n]`,
     {
       title: "Speech-to-Text Flow",
       description:
-        "Recording uses sox at 16kHz mono PCM, processed in 1-second chunks with RMS energy detection for silence. Transcription runs through whisper.cpp locally (~200-400ms on Apple Silicon) with automatic model discovery from ~/.cache/whisper/. Cloud fallback via Wispr Flow WebSocket handles cases where local STT isn't available. Stop recording by touching a signal file. Simple Unix.",
+        "voice_ask waits for other speech to finish, asks its question and records your answer at 16kHz. Silero VAD notices when you stop talking. whisper.cpp then transcribes on your machine, in about 200 to 400 ms on Apple Silicon. Wispr Flow's cloud is used only if you set its key (QA_VOICE_WISPR_KEY): when you choose it, or when no local Whisper is found.",
       diagramNodes: [
-        { icon: "Mic", title: "Record", subtitle: "sox 16kHz mono" },
-        { icon: "FileText", title: "WAV Buffer", subtitle: "1s chunks + RMS" },
-        { icon: "Zap", title: "whisper.cpp", subtitle: "Local ~300ms" },
+        { icon: "Mic", title: "Record", subtitle: "16kHz mono" },
+        { icon: "FileText", title: "Silence", subtitle: "Silero VAD" },
+        { icon: "Zap", title: "whisper.cpp", subtitle: "On your machine" },
         {
           icon: "MessageSquare",
           title: "Transcription",
@@ -200,14 +185,14 @@ return sorted(fused, reverse=True)[:n]`,
         },
       ],
       callout: {
-        title: "~300ms latency",
-        text: "whisper.cpp on Apple Silicon with ggml-large-v3-turbo achieves near-instant transcription. It needs no API key, and your audio stays on your machine.",
+        title: "Why local by default?",
+        text: "whisper.cpp needs no API key, and your audio stays on your machine unless you set a Wispr Flow key.",
       },
     },
     {
       title: "Text-to-Speech Flow",
       description:
-        "Edge-TTS provides neural-quality speech synthesis for free. Speech rate auto-adjusts by content length: shorter messages play faster (+10%), longer explanations slow down (-15% for 1000+ chars). Each voice mode has its own rate default. Announce is snappy, brief is deliberate. Users interrupt playback by touching a stop signal file, monitored by a 300ms polling loop.",
+        "Edge-TTS speaks with Microsoft's neural voices, free and online. Each mode has its own speed: announce is a little faster, brief a little slower. Texts of 300 characters or more are slowed down further. Stop playback from VoiceBar, or with voicelayer speak --stop.",
       diagramNodes: [
         { icon: "FileText", title: "Text", subtitle: "Agent response" },
         { icon: "Volume2", title: "Edge-TTS", subtitle: "Neural synthesis" },
@@ -222,7 +207,7 @@ return sorted(fused, reverse=True)[:n]`,
     {
       title: "Session Booking",
       description:
-        "Only one session can use the microphone at a time. VoiceLayer handles this with a lockfile mutex: a JSON file at /tmp/voicelayer-session.lock with the owning PID, session ID, and start timestamp. Lock creation uses atomic wx write flags to prevent TOCTOU races. Dead process detection uses the signal-zero trick: process.kill(pid, 0) throws ESRCH for dead processes, so stale locks get cleaned up automatically.",
+        "Only one session can use the microphone at a time. VoiceLayer keeps a small JSON lock file with the owner's process ID, session ID and start time. The file is created in one atomic step, so two sessions cannot take it together. To see if the owner is still alive, VoiceLayer sends it signal zero. If the process is gone, the lock is cleared.",
       codeExample: {
         language: "typescript",
         code: `// Atomic lock creation (TOCTOU-safe)
@@ -251,18 +236,18 @@ try {
     {
       title: "MCP Tool Layers",
       description:
-        "21 tools organized into three layers. Layer 1: 11 core surface tools for terminal pane control (list, split, read, send, send_key, rename, status, progress, notify, close, browser). Layer 2: 8 agent lifecycle tools (spawn, stop, send_to, read_output, wait_for, wait_for_all, list, get_state). Layer 3: 2 V2 facade tools (interact + kill) that consolidate all agent operations into a clean, flat API.",
+        "The tools come in three layers. Layer 1 controls terminal panes (list, split, read, send, send_key, rename, status, progress, notify, close, browser). Layer 2 runs agents (spawn, stop, send_to, read_output, wait_for, wait_for_all, list, get_state). Layer 3 is the V2 facade (interact and kill), which puts the agent operations behind one flat API.",
       diagramNodes: [
         {
           icon: "Terminal",
           title: "Surface Layer",
-          subtitle: "11 core tools",
+          subtitle: "Terminal panes",
           children: ["list", "split", "read", "send", "notify", "browser"],
         },
         {
           icon: "Bot",
           title: "Agent Layer",
-          subtitle: "8 lifecycle tools",
+          subtitle: "Lifecycle",
           children: ["spawn", "stop", "send_to", "wait_for_all"],
         },
         {
@@ -322,7 +307,7 @@ socket.write(JSON.stringify({
     {
       title: "Security & Quality Guards",
       description:
-        "Repository names are sanitized before shell execution — only alphanumeric characters, hyphens, underscores, and dots pass through. Agent IDs include random suffixes to prevent collision when spawning multiple agents for the same repo. All 21 tools validate input via Zod schemas. Mode enforcement: manual mode makes all mutating tools read-only. Agent quality tracking (unknown → verified → suspect → degraded) lets orchestrators filter unreliable output.",
+        "Repository names are sanitized before shell execution — only alphanumeric characters, hyphens, underscores, and dots pass through. Agent IDs include random suffixes to prevent collision when spawning multiple agents for the same repo. Every tool validates its input via Zod schemas. Mode enforcement: manual mode makes all mutating tools read-only. Agent quality tracking (unknown → verified → suspect → degraded) lets orchestrators filter unreliable output.",
       comparisonTable: {
         headers: ["Guard", "Mechanism", "Why"],
         rows: [
@@ -330,7 +315,7 @@ socket.write(JSON.stringify({
           ["ID collision", "Random suffix", "Safe parallel spawns"],
           [
             "Input validation",
-            "Zod schemas on all 21 tools",
+            "Zod schemas on every tool",
             "Type-safe at boundary",
           ],
           ["Mode enforcement", "Manual = read-only", "Safe observation mode"],
@@ -404,14 +389,14 @@ WHERE instr(LOWER(chats.name), LOWER(?)) > 0
         {
           icon: "Wrench",
           title: "Python MCP",
-          subtitle: "12 tools",
+          subtitle: "instr() search",
         },
       ],
     },
     {
       title: "MCP Tool Organization",
       description:
-        "12 tools split into query (9) and mutation (3) categories. Query tools cover every read pattern: search contacts by name or phone, list messages with filters (chat, sender, date range, content), get chat metadata, fetch message context around a specific message, and download media (images, videos, audio). Mutation tools handle sending: text messages, files with captions, and voice messages with automatic Opus/OGG conversion via FFmpeg.",
+        "The tools are split into query and mutation. Query tools cover every read pattern: search contacts by name or phone, list messages with filters (chat, sender, date range, content), get chat metadata, fetch message context around a specific message, and download media (images, videos, audio). Mutation tools handle sending: text messages, files with captions, and voice messages with automatic Opus/OGG conversion via FFmpeg.",
       toolList: [
         {
           name: "search_contacts",
@@ -560,20 +545,20 @@ const result = await runLLM(prompt);
     {
       title: "MCP Ecosystem",
       description:
-        "8 MCP servers powering every golem. BrainLayer: 12 tools (3 core memory + 9 knowledge graph/lifecycle) with BrainBar daemon. Email: 7 tools for triage. VoiceLayer: 2 voice tools with MCP daemon. Plus Supabase for database, Exa for web search, Sophtron for financial data, GLM for local inference. Each golem declares which MCP servers it needs via context profiles.",
+        "8 MCP servers powering every golem. BrainLayer: memory and a local knowledge graph, served by BrainBar. Email: triage and drafts. VoiceLayer: voice in and out. Plus Supabase for database, Exa for web search, Sophtron for financial data, GLM for local inference. Each golem declares which MCP servers it needs via context profiles.",
       diagramNodes: [
         {
           icon: "Brain",
           title: "BrainLayer",
-          subtitle: "11 tools + daemon",
+          subtitle: "Memory + daemon",
         },
-        { icon: "Mail", title: "Email", subtitle: "7 tools" },
-        { icon: "Mic", title: "VoiceLayer", subtitle: "2 tools + daemon" },
+        { icon: "Mail", title: "Email", subtitle: "Triage + drafts" },
+        { icon: "Mic", title: "VoiceLayer", subtitle: "Voice + daemon" },
         { icon: "Database", title: "Supabase", subtitle: "SQL + DDL" },
         {
           icon: "Wrench",
           title: "Others",
-          subtitle: "25+ tools",
+          subtitle: "More servers",
           children: ["Exa", "Sophtron", "GLM", "Jobs"],
         },
       ],

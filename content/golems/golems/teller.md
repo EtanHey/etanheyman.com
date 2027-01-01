@@ -101,7 +101,7 @@ src/teller-golem/
 
 ## MCP Tools
 
-TellerGolem exposes two MCP tools via the `golems-email` MCP server (in `email-golem/mcp-server.ts`):
+TellerGolem exposes its MCP tools via the `golems-email` MCP server (in `email-golem/mcp-server.ts`):
 
 - **`teller_monthlyReport`** — Generate monthly spending report (by category and vendor)
 - **`teller_taxSummary`** — Generate annual tax report with IRS Schedule C breakdown

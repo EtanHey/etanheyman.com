@@ -79,7 +79,7 @@ SVG-to-PNG infographics from live Supabase/BrainLayer data:
 |---------|--------|-------------|
 | `jobs` | `golem_jobs`, `scrape_activity` | Top tags, weekly trends, scrape stats |
 | `finance` | `llm_usage`, `subscriptions` | LLM costs by model, daily costs |
-| `brain` | BrainLayer SQLite | Chunk growth, project coverage, enrichment % |
+| `brain` | BrainLayer SQLite | Chunk growth, project coverage |
 | `activity` | `golem_events`, `service_runs` | Golem activity, service health |
 
 Templates: `linkedin-card` (1200x627), `instagram-square` (1080x1080), `story-format` (1080x1920).

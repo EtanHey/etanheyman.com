@@ -11,7 +11,9 @@ export function StatsBar({
   accentColor: string;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+    <div
+      className={`grid grid-cols-2 gap-3 md:gap-5 ${stats.length === 4 ? "md:grid-cols-4" : ""}`}
+    >
       {stats.map((stat, i) => (
         <StatItem key={i} stat={stat} accentColor={accentColor} delay={i * 150} />
       ))}

@@ -41,7 +41,7 @@ Instead of building golems first, we built **BrainLayer** (originally Zikaron, H
 
 ### Jan 13: Architecture Crystallizes
 
-Chose monolithic Python daemon over microservices. One process, one database. BrainLayer's local database has since grown to more than 800,000 conversation chunks (805,430 as of September 2026).
+Chose monolithic Python daemon over microservices. One process, one database. BrainLayer still keeps everything in one local database.
 
 ### Jan 17: First Golem — Email Router
 
@@ -109,7 +109,7 @@ Ran 8 waves of async collaboration with named agent personalities. Something une
 
 ### Jan 30: Interview Practice System
 
-Discovered Cantaloupe AI's approach to interview coaching. Built 7 interview modes with Elo tracking: Leetcode, System Design, Debugging, Code Review, Behavioral-Technical, Optimization, Complexity.
+Discovered Cantaloupe AI's approach to interview coaching. Built interview practice with Elo tracking: Leetcode, System Design, Debugging, Code Review, Behavioral-Technical, Optimization, Complexity.
 
 ---
 
@@ -193,15 +193,15 @@ Anthropic released Agent Teams (v2.1.32+):
 
 Built the full ecosystem in a concentrated sprint:
 
-**Phase 1 — Ship What's Built:** 8 bug fixes, email routing, reply drafting, follow-up tracking, shared types, agent-runner.ts. 333 tests passing at this point.
+**Phase 1 — Ship What's Built:** 8 bug fixes, email routing, reply drafting, follow-up tracking, shared types, agent-runner.ts.
 
 **Phase 2 — Cloud Offload:** Mac = brain, Railway = body. Supabase migration (8 new tables), Dockerfile, dual-mode notification sender, state store abstraction. Cost tracking: Haiku 4.5 at $0.80/MTok input.
 
-**Phase 3 — TellerGolem:** Tax categorization by IRS Schedule C category, payment failure alerts via Telegram, monthly/annual expense reports. 29 new tests (TDD).
+**Phase 3 — TellerGolem:** Tax categorization by IRS Schedule C category, payment failure alerts via Telegram, monthly/annual expense reports. Built test-first.
 
 **Phase 4 — Tooling:** Helpers layer (rate-limited API wrappers), DeepSource static analysis, skills catalog CLI, plugin architecture, session forking, Playwright E2E scaffold.
 
-**Sprint count:** 400+ tests at the time, 35 plan items completed, 7 MCP tools. (Post-Phase 8 componentization: 1,148 tests, 3,990 assertions across 14 packages.)
+**Sprint count:** 35 plan items completed.
 
 ### Feb 7: Distribution Strategy
 
@@ -332,17 +332,17 @@ Everything lived in `packages/autonomous/` — a single package with all golems,
 
 Planned and executed a 9-phase componentization with a strict policy: if anything breaks or feels wrong, **stop and notify on Telegram**. No improvising through blockers.
 
-| Phase | What Happened | Tests After |
-|-------|-------------|-------------|
-| **1. Extract Shared** | Created `@golems/shared` — Supabase, LLM, email, state, notifications. 12 files moved. | 890 pass |
-| **2. Decouple** | Broke all cross-golem imports. Added `getStatus()` to every golem. Zero cross-golem business logic imports. | 890 pass |
-| **3. Thin Router** | Telegram bot from 1,957 lines to 97. Each golem gets its own Grammy Composer. | 890 pass |
-| **4. Bun Workspaces** | Created 8 package scaffolds. Moved ~80 files via `git mv`. 90 strangler wrappers for backward compat. | 862 pass |
-| **5. CC Plugins** | Created `plugin.json` for 7 packages. Wrote CLAUDE.md per golem. 16 skills, 3 agents. | — |
-| **6. CoachGolem** | Brand new golem: Google Calendar sync, daily planning, ecosystem status aggregation. 15 tests. | +15 pass |
-| **7. Services** | Cloud Worker, Night Shift, Briefing moved to `@golems/services`. Root Dockerfile for Railway workspace. | — |
-| **8. Infrastructure** | Launchd plists updated. `load-env.ts` made workspace-aware. Pre-commit hook fixed. | — |
-| **9. Distribution** | npm metadata on all packages. READMEs per package. Root CLAUDE.md rewritten. | **1,148 pass** |
+| Phase | What Happened |
+|-------|-------------|
+| **1. Extract Shared** | Created `@golems/shared` — Supabase, LLM, email, state, notifications. 12 files moved. |
+| **2. Decouple** | Broke all cross-golem imports. Added `getStatus()` to every golem. Zero cross-golem business logic imports. |
+| **3. Thin Router** | Telegram bot from 1,957 lines to 97. Each golem gets its own Grammy Composer. |
+| **4. Bun Workspaces** | Created 8 package scaffolds. Moved ~80 files via `git mv`. 90 strangler wrappers for backward compat. |
+| **5. CC Plugins** | Created `plugin.json` for 7 packages. Wrote CLAUDE.md per golem. 16 skills, 3 agents. |
+| **6. CoachGolem** | Brand new golem: Google Calendar sync, daily planning, ecosystem status aggregation. |
+| **7. Services** | Cloud Worker, Night Shift, Briefing moved to `@golems/services`. Root Dockerfile for Railway workspace. |
+| **8. Infrastructure** | Launchd plists updated. `load-env.ts` made workspace-aware. Pre-commit hook fixed. |
+| **9. Distribution** | npm metadata on all packages. READMEs per package. Root CLAUDE.md rewritten. |
 
 ### Key Decisions
 
@@ -355,8 +355,8 @@ Planned and executed a 9-phase componentization with a strict policy: if anythin
 ### The Result
 
 ```
-Before:  1 package, ~890 tests, tightly coupled
-After:   14 packages, 1,148 tests, each golem independently installable
+Before:  1 package, tightly coupled
+After:   14 packages, each golem independently installable
 ```
 
 6 golems (Claude orchestrator + Recruiter, Teller, Job, Coach, Content domain experts), plus @golems/shared (including the Email system), @golems/services, Ralph, and BrainLayer.
@@ -366,7 +366,7 @@ After:   14 packages, 1,148 tests, each golem independently installable
 ## March 2026: Architecture Maturity
 
 ### Three-Daemon Architecture
-BrainBar (Swift, 209KB), VoiceBar (Swift, LaunchAgent), and cmux native MCP — three persistent macOS daemons providing memory, voice, and terminal orchestration. All communicate via Unix domain sockets.
+BrainBar (Swift), VoiceBar (Swift, LaunchAgent), and cmux native MCP — three persistent macOS daemons providing memory, voice, and terminal orchestration. All communicate via Unix domain sockets.
 
 ### Planning Topology (R31 Discovery)
 Multi-agent debate **degrades** sequential reasoning by 39-70% (Google DeepMind, Dec 2025). The ecosystem now uses **planner-worker topology**: one agent plans, domain experts provide intel, workers execute independently. No flat debate.
@@ -374,18 +374,18 @@ Multi-agent debate **degrades** sequential reasoning by 39-70% (Google DeepMind,
 ### Compaction Defense System
 Claude Code compacts (compresses) long conversations, losing context. The defense: Compact Instructions in CLAUDE.md survive compaction, a PreCompact hook auto-stores state to BrainLayer, and a SessionStart hook re-injects relevant memories.
 
-### Enrichment v2
-Faceted tag schema (`dom:`, `act:`, `object:`) replaces flat activity-based tags. 98% pilot success rate on 100-chunk sample. Enables topic-aware search instead of keyword-only.
+### Enrichment v2 (since retired)
+A faceted tag schema (`dom:`, `act:`, `object:`) replaced flat activity-based tags. BrainLayer later retired LLM enrichment; search works without it.
 
 ### BrainLayer Dedup
-326K → 223K chunks (-32%). UNIQUE index on content_hash prevents future duplicates. FTS5 rebuilt, search 20-30% faster.
+Removed duplicate chunks from the database and rebuilt the FTS5 keyword index.
 
 ---
 
 ## Late March 2026: Ecosystem Velocity
 
 ### brain_digest Ships
-The long-awaited `brain_digest` tool is fully operational — extracts entities, relations, and action items from raw content in three modes (auto, conversation, document). Combined with `brain_store`, `brain_entity`, and `brain_expand`, BrainLayer now has 12 MCP tools. The knowledge base has grown to 284K+ chunks.
+The long-awaited `brain_digest` tool ships. It takes a long text, such as a transcript or a document, and makes it searchable next to `brain_store`, `brain_entity` and `brain_expand`.
 
 ### QA Video Pipeline
 The `/qa-video` skill ships — a video-based QA pipeline where screen recordings with narration are processed into structured findings. The "stalker pipeline" captures video, correlates click events with screen state, and produces actionable bug reports. Multi-round iteration: record, process, fix, retest.

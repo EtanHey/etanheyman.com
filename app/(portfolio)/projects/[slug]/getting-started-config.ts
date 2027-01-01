@@ -15,53 +15,59 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
     {
       step: 1,
       title: "Install BrainLayer",
-      command: "pip install brainlayer",
-      note: "Requires Python 3.10+. Installs the CLI, MCP server, and all dependencies.",
+      description:
+        "Homebrew installs the command line tool and the bridge your agents connect through. Then create the config file and an empty database.",
+      command:
+        "brew install etanhey/layers/brainlayer\nbrainlayer setup\nbrainlayer bootstrap-db",
+      note: "pip install brainlayer also works (Python 3.11+), but it gives you the command line tool only, without the MCP tools.",
     },
     {
       step: 2,
       title: "Index your conversations",
       description:
-        "Point BrainLayer at your Claude Code sessions directory. It will parse JSONL transcripts, chunk content with AST-aware splitting, and generate 1024-dim embeddings.",
+        "BrainLayer reads your Claude Code sessions, splits them into chunks and makes a 1024-dimension embedding for each one, on your Mac.",
       command: "brainlayer index",
-      note: "First run indexes all sessions. Subsequent runs only process new/changed files.",
+      note: "The first run downloads the embedding model. Run it again later to add new sessions.",
     },
     {
       step: 3,
-      title: "Configure MCP",
+      title: "Connect your agent",
       description:
-        "Add BrainLayer to your Claude Code MCP configuration so it's available in every session.",
-      command: `// ~/.claude/settings.json
+        "Install BrainBar, the macOS app that serves BrainLayer, then add the bridge to your Claude Code config.",
+      command: `// brew install --cask etanhey/layers/brainbar
+// brainlayer brainbar activate
+
+// ~/.claude.json
 {
   "mcpServers": {
     "brainlayer": {
-      "command": "brainlayer-mcp"
+      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"
     }
   }
 }`,
       language: "json",
+      note: "On an Intel Mac the path starts with /usr/local instead of /opt/homebrew.",
     },
     {
       step: 4,
       title: "Run your first search",
       description:
-        "Search your development history using natural language. Results include content, enrichment metadata, and relevance scores.",
+        "Ask in plain words. Each result shows its text, its project, its score and an ID you can open.",
       command: 'brainlayer search "how did I implement auth"',
-      note: 'Example output: "Found 12 results across 3 projects. Top: JWT middleware in shared/auth.ts (score: 0.89, importance: 8, intent: implementing)"',
     },
     {
       step: 5,
-      title: "Enrich your chunks (optional)",
+      title: "Follow new sessions (optional)",
       description:
-        "Run a local LLM to add 10-field metadata to every chunk: summary, tags, importance, intent, and more. Requires Ollama with GLM-4.7-Flash or an MLX-compatible model.",
-      command: "brainlayer enrich",
-      note: "Enrichment is retired in current versions. Indexing and search run on your Mac without it. With Drive access, the backup jobs upload your database and session files to your own Google Drive; session files can also go to iCloud if you set that up.",
+        "A background job can pick up new sessions while you work. This installs that job alone. Without it, run brainlayer index again when you want to catch up.",
+      command: "brainlayer setup --launchd --target watch",
+      note: "Leave out --target to install every background job, backups included. With Drive access, the backup jobs upload your database and session files to your own Google Drive; session files can also go to iCloud if you set that up.",
     },
     {
       step: 6,
       title: "Full documentation",
       description:
-        "Comprehensive docs with API reference, enrichment fields, search filters, and configuration options.",
+        "The full docs cover the tools, the search filters and the configuration options.",
       link: {
         href: "https://etanhey.github.io/brainlayer",
         label: "View BrainLayer Docs",
@@ -76,7 +82,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       description:
         "The tap ships the CLI/MCP package plus the notarized VoiceBar notch app as a cask. VoiceBar owns the microphone-permissioned voice daemon, so install both.",
       command:
-        "brew tap etanhey/layers\nbrew install etanhey/layers/voicelayer\nbrew install --cask etanhey/layers/voicebar\nvoicelayer setup",
+        "brew tap etanhey/layers\nbrew trust etanhey/layers\nbrew install etanhey/layers/voicelayer\nbrew install --cask etanhey/layers/voicebar\nvoicelayer setup",
       note: "Prefer npm? bun add -g voicelayer-mcp (or npm i -g voicelayer-mcp) installs just the CLI/MCP package.",
     },
     {
@@ -99,7 +105,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 3,
       title: "Install prerequisites",
       description:
-        "For voice recording: sox (brew install sox). For local transcription: whisper.cpp (brew install whisper-cpp) plus a GGML model file. Cloud transcription via Wispr Flow is available as a fallback.",
+        "For voice recording: sox (brew install sox). For local transcription: whisper.cpp (brew install whisper-cpp) plus a GGML model file. Wispr Flow's cloud is used only if you set its key (QA_VOICE_WISPR_KEY).",
       command:
         "brew install sox whisper-cpp\n# Download a model:\ncurl -L -o ~/.cache/whisper/ggml-large-v3-turbo.bin \\\n  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin",
       note: "macOS: grant microphone access to your terminal app in System Settings > Privacy > Microphone.",
@@ -117,7 +123,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 5,
       title: "Full documentation",
       description:
-        "Complete reference for voice_speak and voice_ask, environment variables, STT backends, and session management.",
+        "Complete reference for the voice tools, environment variables, STT backends, and session management.",
       link: {
         href: "https://etanhey.github.io/voicelayer",
         label: "View VoiceLayer Docs",
@@ -139,7 +145,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 2,
       title: "Configure MCP",
       description:
-        "Add cmuxlayer to your Claude Code MCP configuration. The server exposes all 20 tools automatically.",
+        "Add cmuxlayer to your Claude Code MCP configuration. The server offers its tools automatically.",
       command: `// ~/.claude/settings.json
 {
   "mcpServers": {
@@ -163,7 +169,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 4,
       title: "Interact with agents (V2)",
       description:
-        "The V2 interact tool consolidates 8 agent operations into a single tool with action types: send, interrupt, model, resume, skill, usage, mcp.",
+        "The V2 interact tool puts the agent operations in one place, with action types: send, interrupt, model, resume, skill, usage, mcp.",
       command:
         'interact(agent: "agent-claude-my-project-x7k2", action: "send", message: "Run tests")',
     },
@@ -171,7 +177,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 5,
       title: "Run tests",
       description:
-        "278 test assertions across 15 test files verify tool registration, agent lifecycle, V2 semantics, hierarchy, and quality tracking.",
+        "The test suite covers tool registration, agent lifecycle, V2 semantics, hierarchy, and quality tracking.",
       command: "npm test",
       note: "Uses Vitest. All tests run locally with mocked cmux client.",
     },
@@ -198,7 +204,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 3,
       title: "Start the Python MCP server",
       description:
-        "The MCP server connects to the SQLite database and exposes 13 tools. Auto-detects business bridge if present.",
+        "The MCP server connects to the SQLite database and offers the WhatsApp tools. It finds the business bridge by itself if there is one.",
       command: "cd whatsapp-mcp-server && uv run main.py",
       note: "Requires Python 3.11+ and uv. Set WHATSAPP_OWNER_JID to restrict sends to self only.",
     },

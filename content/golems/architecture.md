@@ -32,7 +32,7 @@ flowchart TB
         direction LR
         T[Telegram Bot] ~~~ N[Night Shift]
         NS[Notification Server] ~~~ Z[BrainLayer Memory]
-        RS[Render Service] ~~~ EN[Enrichment]
+        RS[Render Service]
     end
     subgraph rail["Railway (Body)"]
         direction LR
@@ -71,9 +71,8 @@ Your Mac runs these always-on services:
 | **Telegram Bot** | Receive commands, send notifications | grammy.js |
 | **Night Shift** | Scan repos for improvements, auto-commit | Claude + Ralph |
 | **Notification Server** | Queue and send Telegram messages | HTTP server |
-| **BrainLayer Memory** | 284K+ chunks, 12 MCP tools, semantic search + brain_digest | FastAPI + sqlite-vec + BrainBar daemon |
+| **BrainLayer Memory** | Search past sessions by meaning and by keyword | sqlite-vec + FTS5, served by BrainBar |
 | **Render Service** | Remotion video rendering microservice | Bun + Remotion |
-| **Enrichment** | Process BrainLayer chunks (tags, summaries) | GLM-4.7-Flash via Ollama |
 
 The local services have **direct compute access** — they run local GLM-4.7-Flash (via Ollama) or cloud models when needed.
 

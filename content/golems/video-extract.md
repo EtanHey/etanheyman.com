@@ -117,10 +117,10 @@ If BrainLayer is unavailable, the skill **loudly flags** the failure and saves a
 
 7 eval cases covering:
 - URL routing (YouTube → gems, local → QA)
-- Gem quality from real transcript (Theo fixture, 8 assertions)
+- Gem quality from real transcript (Theo fixture)
 - BrainLayer unavailability flagging
 - Gem-mode override for local files
-- With-skill vs without-skill comparison (10 assertions)
+- With-skill vs without-skill comparison
 - Ambiguous input clarification
 
 ## Source
