@@ -50,7 +50,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProjectBySlugOrId(slug);
-  if (!project) return {};
+  if (!project) notFound();
 
   const description =
     PROJECT_DESCRIPTIONS[slug] ||
