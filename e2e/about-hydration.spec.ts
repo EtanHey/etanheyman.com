@@ -3,7 +3,7 @@ import { installFixtureRoutes } from "./support/browser";
 
 for (const reducedMotion of ["reduce", "no-preference"] as const) {
   test.describe(`About hydration with motion=${reducedMotion}`, () => {
-    test.use({ reducedMotion, contextOptions: { reducedMotion } });
+    test.use({ contextOptions: { reducedMotion } });
 
     test("hydrates without page errors or hydration warnings", async ({
       page,

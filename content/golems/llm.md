@@ -328,7 +328,7 @@ Single Bun process with independent schedules per golem:
 
 # Environment Variables
 
-All environment variables used by Golems v2. Store sensitive values in 1Password (see [Secrets Management](./secrets.md)).
+All environment variables used by Golems v2. Store sensitive values in 1Password (see [Secrets Management](./configuration/secrets.md)).
 
 ## Core Configuration
 
@@ -487,8 +487,8 @@ Pricing (Haiku 4.5):
 
 ## See Also
 
-- [Secrets Management](./secrets.md) — How to store sensitive variables
-- [Railway Deployment](../deployment/railway.md) — Production deployment guide
+- [Secrets Management](./configuration/secrets.md) — How to store sensitive variables
+- [Railway Deployment](./deployment/railway.md) — Production deployment guide
 
 ---
 
@@ -626,8 +626,8 @@ After rotating keys:
 
 ## See Also
 
-- [Environment Variables](./env-vars.md) — Complete variable reference
-- [Railway Deployment](../deployment/railway.md) — Production setup
+- [Environment Variables](./configuration/env-vars.md) — Complete variable reference
+- [Railway Deployment](./deployment/railway.md) — Production setup
 
 ---
 
@@ -1086,9 +1086,9 @@ Increase memory in `railway.json`:
 
 ## See Also
 
-- [Environment Variables](../configuration/env-vars.md) — Complete variable reference
-- [Secrets Management](../configuration/secrets.md) — How to store API keys
-- [Golems Architecture](../architecture.md) — System design
+- [Environment Variables](./configuration/env-vars.md) — Complete variable reference
+- [Secrets Management](./configuration/secrets.md) — How to store API keys
+- [Golems Architecture](./architecture.md) — System design
 
 ---
 

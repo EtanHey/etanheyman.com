@@ -13,7 +13,8 @@ async function openHome(page: Page) {
   return { link, card };
 }
 
-// Reads the card's edge midpoints, 2px inside the border box (past the 1px border).
+// Fractional card bounds can shift the 2px inset outline by one screenshot
+// pixel. Check three points along each straight edge, away from the corners.
 async function edgePixels(page: Page, png: Buffer) {
   const scratch = await page.context().newPage();
   try {
@@ -29,13 +30,18 @@ async function edgePixels(page: Page, png: Buffer) {
       const { width: w, height: h } = img;
       const at = (x: number, y: number) =>
         Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
-      const mx = Math.floor(w / 2);
-      const my = Math.floor(h / 2);
+      const samples = (
+        length: number,
+        pixel: (pos: number, depth: number) => number[],
+      ) =>
+        [0.25, 0.5, 0.75].map((fraction) =>
+          [1, 2, 3].map((depth) => pixel(Math.floor(length * fraction), depth)),
+        );
       return {
-        top: at(mx, 2),
-        bottom: at(mx, h - 3),
-        left: at(2, my),
-        right: at(w - 3, my),
+        top: samples(w, (x, depth) => at(x, depth)),
+        bottom: samples(w, (x, depth) => at(x, h - 1 - depth)),
+        left: samples(h, (y, depth) => at(depth, y)),
+        right: samples(h, (y, depth) => at(w - 1 - depth, y)),
       };
     }, png.toString("base64"));
   } finally {
@@ -54,8 +60,9 @@ test("keyboard focus on an ecosystem card outlines the whole card", async ({
     page,
     await card.screenshot({ scale: "css" }),
   );
-  for (const [edge, rgb] of Object.entries(resting))
-    expect(isBright(rgb), `resting ${edge} edge ${rgb}`).toBe(false);
+  for (const [edge, samples] of Object.entries(resting))
+    for (const rgb of samples)
+      expect(rgb.some(isBright), `resting ${edge} edge ${rgb}`).toBe(false);
 
   for (let presses = 0; presses < 60; presses++) {
     if (await link.evaluate((el) => el === document.activeElement)) break;
@@ -68,8 +75,9 @@ test("keyboard focus on an ecosystem card outlines the whole card", async ({
     page,
     await card.screenshot({ scale: "css" }),
   );
-  for (const [edge, rgb] of Object.entries(focused))
-    expect(isBright(rgb), `focused ${edge} edge ${rgb}`).toBe(true);
+  for (const [edge, samples] of Object.entries(focused))
+    for (const rgb of samples)
+      expect(rgb.some(isBright), `focused ${edge} edge ${rgb}`).toBe(true);
 
   // The ring belongs to the card overlay, not the name text.
   const geometry = await link.evaluate((el: HTMLElement) => {
@@ -79,6 +87,7 @@ test("keyboard focus on an ecosystem card outlines the whole card", async ({
     const rect = card.getBoundingClientRect();
     return {
       linkOutline: getComputedStyle(el).outlineStyle,
+      ringWidth: after.outlineWidth,
       containedByCard: el.offsetParent === card,
       overlay: [parseFloat(after.width), parseFloat(after.height)],
       cardPaddingBox: [
@@ -92,6 +101,7 @@ test("keyboard focus on an ecosystem card outlines the whole card", async ({
     };
   });
   expect(geometry.linkOutline).toBe("none");
+  expect(geometry.ringWidth).toBe("2px");
   expect(geometry.containedByCard).toBe(true);
   geometry.overlay.forEach((size, i) =>
     expect(size).toBeCloseTo(geometry.cardPaddingBox[i], 1),

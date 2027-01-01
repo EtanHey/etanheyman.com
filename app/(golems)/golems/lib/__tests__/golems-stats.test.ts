@@ -4,6 +4,7 @@ import { join } from "path";
 import golemsStats from "../golems-stats.json";
 import skillsManifest from "../skills-manifest.json";
 import { SKILL_CATEGORIES } from "../../components/SkillsShowcase";
+import { ADAPTER_SKILLS, FEATURED_SKILL } from "../named-skills";
 import { skillStats } from "../skill-stats";
 
 /**
@@ -109,6 +110,14 @@ describe("SkillsShowcase", () => {
       .map((s) => s.name)
       .filter((name) => !published.includes(name));
     expect(missing, `showcase links to unpublished skills`).toEqual([]);
+  });
+
+  it("features and names only skills that have a published page", () => {
+    const published = Object.keys(skillsManifest.skills);
+    const missing = [FEATURED_SKILL, ...ADAPTER_SKILLS].filter(
+      (name) => !published.includes(name),
+    );
+    expect(missing, `/golems names unpublished skills`).toEqual([]);
   });
 
   it("has no empty category", () => {
