@@ -138,17 +138,29 @@ export function animateProject(
     // Switch to the actual DOM for the last paint, including native text
     // rasterisation, the hover lift and the card's clipped corners.
     cancelAnimationFrame(releaseFrame);
+    // Read before cancelling the previous fades. A turn must start from
+    // what was painted, even when the remaining flight is only a few frames.
+    const copyOpacity = reveal.length
+      ? returningCopy.map(({ node }) => Number(getComputedStyle(node).opacity))
+      : [];
     for (const animation of reveal) animation.cancel();
     reveal = [];
-    // A Back turned towards the heading needs the opening copy fade.
-    // Keep these effects on the same clock as the moving first word.
-    for (const { node, frames } of returningCopy) {
-      const fade = node.animate(reverse ? frames : heroFade, {
-        id: "project-panel",
-        duration,
-        direction,
-        fill: "both",
-      });
+    for (const [index, { node, frames }] of returningCopy.entries()) {
+      // These effects belong to a flight begun on Back, so their timeline
+      // runs from offset 1 (heading) to 0 (card).
+      const offset = 1 - Number(time) / duration;
+      const opacity = copyOpacity[index];
+      const fade = node.animate(
+        opacity === undefined
+          ? frames
+          : [{ opacity: 0 }, { opacity, offset }, { opacity: 1 }],
+        {
+          id: "project-panel",
+          duration,
+          direction,
+          fill: "both",
+        },
+      );
       fade.currentTime = time;
       fade.updatePlaybackRate(rate);
       reveal.push(fade);
