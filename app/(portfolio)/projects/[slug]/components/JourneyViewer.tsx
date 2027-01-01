@@ -20,6 +20,7 @@ type Props = {
 
 function setPhotoRatio(image: HTMLImageElement, source: HTMLImageElement) {
   if (source.naturalHeight) {
+    image.style.removeProperty("min-width");
     image.style.setProperty(
       "--photo-ratio",
       String(source.naturalWidth / source.naturalHeight),
@@ -47,6 +48,7 @@ export function JourneyViewer({
   const closing = useRef(false);
   const returnFocus = useRef(selection.opener);
   const swiped = useRef(false);
+  const lastWidth = useRef("");
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   function cancelMotion() {
@@ -57,7 +59,10 @@ export function JourneyViewer({
   // Each keyed image needs its own ratio before the first paint or measurement.
   useLayoutEffect(() => {
     const thumb = thumbnails.current.get(picture.id)?.querySelector("img");
-    if (thumb) setPhotoRatio(image.current!, thumb);
+    // Lazy thumbnails can still be pending. Reserve the previous layout width
+    // until the viewer image supplies its own dimensions.
+    if (thumb?.naturalHeight) setPhotoRatio(image.current!, thumb);
+    else image.current!.style.minWidth = lastWidth.current;
   }, [picture.id, thumbnails]);
 
   useLayoutEffect(() => {
@@ -140,6 +145,7 @@ export function JourneyViewer({
     if (!multiple) return;
     cancelMotion();
     closing.current = false;
+    lastWidth.current = `min(100%, ${getComputedStyle(image.current!).width})`;
     setId((current) => {
       const position = pictures.findIndex((step) => step.id === current);
       return pictures[
