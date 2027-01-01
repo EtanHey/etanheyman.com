@@ -86,65 +86,100 @@ test("closing during animated entry reverses to the opener", async ({
   await expect(opener).toBeFocused();
 });
 
-test("browsing reserves the wide photo's width before it loads", async ({
-  page,
-}) => {
-  const art =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100"><rect width="300" height="100" fill="navy"/></svg>';
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(/domica-logo/, async (route) => {
-    await gate;
-    await route.fulfill({ contentType: "image/svg+xml", body: art });
-  });
-  await openJourney(page);
-  // Simulate a cached thumbnail and a fresh request for the viewer.
-  const thumb = page
-    .getByRole("button", { name: "View Wide artwork" })
-    .locator("img");
-  await thumb.evaluate(async (img: HTMLImageElement, svg) => {
-    img.removeAttribute("srcset");
-    img.src = "data:image/svg+xml," + encodeURIComponent(svg);
-    img.loading = "eager";
-    await img.decode();
-  }, art);
-  await page
-    .getByRole("button", { name: "View Studio portrait" })
-    .press("Enter");
-  const wide = photos(page).getByRole("img", { name: "Wide artwork" });
-  const expectedWidth = Math.min(540, page.viewportSize()!.width - 32);
-  try {
-    await photos(page).getByRole("button", { name: "Previous photo" }).click();
-    const pending = await wide.evaluate(async (img: HTMLImageElement) => {
-      await new Promise(requestAnimationFrame);
-      const widths = new Set<number>();
-      function sample() {
-        widths.add(img.getBoundingClientRect().width);
-        img.dataset.widths = JSON.stringify([...widths]);
-        if (!img.complete) requestAnimationFrame(sample);
+for (const cached of [true, false]) {
+  test(
+    cached
+      ? "browsing reserves the wide photo's width before it loads"
+      : "browsing holds the previous width when both images are pending",
+    async ({ page }) => {
+      const art =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="100"><rect width="300" height="100" fill="navy"/></svg>';
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(/domica-logo/, async (route) => {
+        await gate;
+        await route.fulfill({ contentType: "image/svg+xml", body: art });
+      });
+      await openJourney(page);
+      // Simulate a cached thumbnail and a fresh request for the viewer.
+      const thumb = page
+        .getByRole("button", { name: "View Wide artwork" })
+        .locator("img");
+      if (cached)
+        await thumb.evaluate(async (img: HTMLImageElement, svg) => {
+          img.removeAttribute("srcset");
+          img.src = "data:image/svg+xml," + encodeURIComponent(svg);
+          img.loading = "eager";
+          await img.decode();
+        }, art);
+      expect(
+        await thumb.evaluate((img: HTMLImageElement) => img.naturalWidth > 0),
+      ).toBe(cached);
+      await page
+        .getByRole("button", { name: "View Studio portrait" })
+        .press("Enter");
+      const dialog = photos(page);
+      await dialog
+        .getByRole("img")
+        .evaluate((img: HTMLImageElement) => img.decode());
+      const wide = dialog.getByRole("img", { name: "Wide artwork" });
+      const expectedWidth = Math.min(540, page.viewportSize()!.width - 32);
+      let prior: number;
+      try {
+        // Schedule the sampler before React replaces the keyed image. A locator
+        // lookup after clicking can skip the first paint entirely.
+        prior = await dialog
+          .getByRole("button", { name: "Previous photo" })
+          .evaluate(async (button: HTMLButtonElement) => {
+            const modal = button.closest("dialog")!;
+            const width = modal
+              .querySelector("img")!
+              .getBoundingClientRect().width;
+            const frames: Array<[string, boolean, number]> = [];
+            function sample() {
+              const img = modal.querySelector("img")!;
+              frames.push([
+                img.alt,
+                img.complete,
+                img.getBoundingClientRect().width,
+              ]);
+              modal.dataset.frames = JSON.stringify(frames);
+              if (!img.complete) requestAnimationFrame(sample);
+            }
+            requestAnimationFrame(sample);
+            button.click();
+            for (let i = 0; i < 6; i++)
+              await new Promise(requestAnimationFrame);
+            return width;
+          });
+        const pending = JSON.parse((await dialog.getAttribute("data-frames"))!);
+        expect(pending.length).toBeGreaterThanOrEqual(6);
+        for (const frame of pending)
+          expect(frame).toEqual([
+            "Wide artwork",
+            false,
+            cached ? expectedWidth : prior,
+          ]);
+      } finally {
+        release();
       }
-      sample();
-      return {
-        complete: img.complete,
-        width: img.getBoundingClientRect().width,
-      };
-    });
-    expect(pending).toEqual({
-      complete: false,
-      width: expectedWidth,
-    });
-  } finally {
-    release();
-  }
-  await wide.evaluate(async (img: HTMLImageElement) => {
-    await img.decode();
-    await new Promise(requestAnimationFrame);
-  });
-  await expect(wide).toHaveAttribute(
-    "data-widths",
-    JSON.stringify([expectedWidth]),
+      await wide.evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        await new Promise(requestAnimationFrame);
+      });
+      await expect(wide).toHaveCSS("width", expectedWidth + "px");
+      const frames: Array<[string, boolean, number]> = JSON.parse(
+        (await dialog.getAttribute("data-frames"))!,
+      );
+      const widths = frames.map(([, , width]) => width);
+      expect([...new Set(widths)]).toEqual([
+        ...new Set([cached ? expectedWidth : prior, expectedWidth]),
+      ]);
+      expect(
+        widths.filter((width, i) => i > 0 && widths[i - 1] !== width).length,
+      ).toBeLessThanOrEqual(1);
+    },
   );
-  await expect(wide).toHaveCSS("width", expectedWidth + "px");
-});
+}
