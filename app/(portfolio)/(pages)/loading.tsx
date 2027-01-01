@@ -1,5 +1,5 @@
 // AIDEV-NOTE: The spinner is fixed and takes no space, so the footer and the bottom
-// glow would sit in view and jump when the page arrives. Both hide themselves while
+// glow would sit in view and jump when the page arrives. With scripting enabled, both hide while
 // data-page-loading is in the document (see Footer and BottomMobileBgCover).
 export default function Loading() {
   return (

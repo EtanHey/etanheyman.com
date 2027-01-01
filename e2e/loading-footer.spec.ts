@@ -146,5 +146,18 @@ for (const viewport of [
         expect(samples.filter((f) => f.loading && f.inView)).toEqual([]);
       });
     }
+    if (viewport.height !== 2560) {
+      test.describe("without JavaScript", () => {
+        test.use({ javaScriptEnabled: false });
+        test("footer links remain usable", async ({ page }) => {
+          await installFixtureRoutes(page);
+          await page.goto("/about");
+          const link = page.locator('footer a[href="/accessibility"]');
+          await expect(link).toBeVisible();
+          await link.click();
+          await expect(page).toHaveURL(/\/accessibility$/);
+        });
+      });
+    }
   });
 }

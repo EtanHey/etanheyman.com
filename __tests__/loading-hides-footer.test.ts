@@ -31,7 +31,7 @@ describe("portfolio loading screens", () => {
     "%s hides while that mark is in the document",
     (file) => {
       expect(readFileSync(`app/components/${file}`, "utf-8")).toContain(
-        "[body:has([data-page-loading])_&]:hidden",
+        "[@media(scripting:enabled)]:[body:has([data-page-loading])_&]:hidden",
       );
     },
   );

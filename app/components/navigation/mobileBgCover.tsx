@@ -135,7 +135,7 @@ const BottomMobileBgCover = () => {
   // the page (+12px). clip, unlike hidden, leaves overflow-y visible for the vertical bleed.
   return (
     <div
-      className="pointer-events-none absolute bottom-0 left-0 h-fit w-full overflow-x-clip [body:has([data-page-loading])_&]:hidden"
+      className="pointer-events-none absolute bottom-0 left-0 h-fit w-full overflow-x-clip [@media(scripting:enabled)]:[body:has([data-page-loading])_&]:hidden"
       aria-hidden="true"
     >
       {/* Bottom Right SVG */}
