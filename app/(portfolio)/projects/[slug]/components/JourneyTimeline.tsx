@@ -123,7 +123,7 @@ function TimelineItem({
             <Maximize2
               aria-hidden
               size={26}
-              className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-background/70 p-1.5 text-white"
+              className="pointer-events-none absolute right-2 bottom-2 rounded-full bg-background/70 p-1.5 text-white inset-ring inset-ring-white/70"
             />
           </button>
         )}
