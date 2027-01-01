@@ -746,7 +746,7 @@ const individualInstalls = [
   {
     name: "VoiceLayer",
     command: "npm i voicelayer-mcp",
-    description: "Voice I/O — speech-to-text and text-to-speech",
+    description: "Voice in and out: speech-to-text and text-to-speech",
     color: "#2dd4a8",
     language: "Node.js",
   },

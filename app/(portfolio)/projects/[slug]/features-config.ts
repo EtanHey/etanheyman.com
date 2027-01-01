@@ -476,14 +476,14 @@ WHERE instr(LOWER(chats.name), LOWER(?)) > 0
       description:
         "Each golem declares which MCP servers it needs. BrainLayer provides memory search and a local knowledge graph. VoiceLayer speaks and listens. The email server handles triage and drafts. Plus Supabase for database, Exa for web search, Sophtron for financial data, and GLM for local inference.",
       highlights: [
-        "BrainLayer — memory + knowledge graph, BrainBar daemon",
-        "Email — triage & drafts",
-        "VoiceLayer — voice in and out, MCP daemon",
-        "Supabase — SQL & DDL access",
-        "Exa — web search & code context",
-        "Sophtron — bank transaction APIs",
-        "GLM — local free-tier inference",
-        "Jobs — discovery & matching",
+        "BrainLayer: memory + knowledge graph, BrainBar daemon",
+        "Email: triage & drafts",
+        "VoiceLayer: voice in and out, MCP daemon",
+        "Supabase: SQL & DDL access",
+        "Exa: web search & code context",
+        "Sophtron: bank transaction APIs",
+        "GLM: local free-tier inference",
+        "Jobs: discovery & matching",
       ],
     },
     {

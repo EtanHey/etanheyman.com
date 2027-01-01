@@ -18,7 +18,7 @@ const products: EcosystemProduct[] = [
   {
     name: "BrainLayer",
     description:
-      "AI memory layer — hybrid search and a knowledge graph for persistent recall across sessions.",
+      "AI memory layer: hybrid search and a knowledge graph for persistent recall across sessions.",
     icon: <Brain className="h-6 w-6" />,
     href: "https://brainlayer.etanheyman.com",
     accentColor: "#6366F1",

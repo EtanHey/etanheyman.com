@@ -89,7 +89,7 @@ const configs: Record<string, ProjectShowcaseConfig> = {
       {
         label: "MCP Config",
         command:
-          '{\n  "mcpServers": {\n    "brainlayer": {\n      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"\n    }\n  }\n}',
+          '// Apple Silicon path. On an Intel Mac: /usr/local/opt/...\n{\n  "mcpServers": {\n    "brainlayer": {\n      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"\n    }\n  }\n}',
       },
       {
         label: "First search",
