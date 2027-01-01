@@ -59,6 +59,7 @@ export function rememberProject(event: MouseEvent<HTMLAnchorElement>) {
 export function useProjectPanel(
   role: "card" | "heading",
   onHover?: (active: boolean) => void,
+  onReturn?: (returned: boolean) => void,
 ) {
   const back = role === "card";
   const ref = useRef<HTMLDivElement>(null);
@@ -74,6 +75,7 @@ export function useProjectPanel(
       return;
     if (back && panel.closest("a")?.href !== trip.detail) return;
 
+    if (back) onReturn?.(true);
     const controller = new AbortController();
     const { signal } = controller;
     let arrival: Trip["from"];
@@ -132,7 +134,7 @@ export function useProjectPanel(
             : departure(panel, trip.motion),
       };
     };
-  }, [back, onHover, role]);
+  }, [back, onHover, onReturn, role]);
   return ref;
 }
 

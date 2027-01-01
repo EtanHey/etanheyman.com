@@ -142,12 +142,17 @@ function useImageDecode(
   return imageRef;
 }
 
-function useHoverCounter(targetValue: number, active: boolean) {
+function useHoverCounter(
+  targetValue: number,
+  active: boolean,
+  returned: boolean,
+) {
   const [value, setValue] = useState(0);
   const frameRef = useRef<number | null>(null);
 
   useEffect(() => {
     const safeTarget = Math.max(0, targetValue);
+    if (returned) return;
     if (!active) {
       setValue(0);
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -171,9 +176,9 @@ function useHoverCounter(targetValue: number, active: boolean) {
     return () => {
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
     };
-  }, [active, targetValue]);
+  }, [active, returned, targetValue]);
 
-  return value;
+  return returned ? Math.max(0, targetValue) : value;
 }
 
 function StatPill({
@@ -231,7 +236,8 @@ function ProjectCardBase({
   className = "",
 }: ProjectCardBaseProps) {
   const [isHovering, setIsHovering] = useState(false);
-  const panel = useProjectPanel("card", setIsHovering);
+  const [returned, setReturned] = useState(false);
+  const panel = useProjectPanel("card", setIsHovering, setReturned);
 
   const accent = ACCENT_STYLES[getProjectAccent(project)];
   const previewImage = project.previewImage;
@@ -251,8 +257,8 @@ function ProjectCardBase({
   const toolsCount = inferToolsCount(project);
   const testsCount = inferTestCount(project);
   const hasStats = toolsCount !== null || testsCount !== null;
-  const animatedTools = useHoverCounter(toolsCount ?? 0, isHovering);
-  const animatedTests = useHoverCounter(testsCount ?? 0, isHovering);
+  const animatedTools = useHoverCounter(toolsCount ?? 0, isHovering, returned);
+  const animatedTests = useHoverCounter(testsCount ?? 0, isHovering, returned);
 
   return (
     <Link
