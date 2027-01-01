@@ -309,6 +309,9 @@ function ProjectCardBase({
               ) : (
                 <Image
                   src={previewImage}
+                  data-project-logo={
+                    previewImage === project.logoUrl ? "" : undefined
+                  }
                   alt={project.title}
                   onError={() => setFailedPreview(previewImage)}
                   fill
