@@ -138,7 +138,7 @@ const configs: Record<string, ProjectShowcaseConfig> = {
         iconName: "Radio",
         title: "Local STT",
         description:
-          "whisper.cpp and Wispr Flow backends at ~300ms. No cloud APIs, no data leaving your machine.",
+          "whisper.cpp and Wispr Flow backends at ~300ms. whisper.cpp runs on your machine; audio goes to Wispr Flow's cloud only if you set its key.",
       },
       {
         iconName: "Zap",
@@ -150,7 +150,7 @@ const configs: Record<string, ProjectShowcaseConfig> = {
         iconName: "Volume2",
         title: "Edge-TTS + Smart Chunking",
         description:
-          "Neural-quality TTS with word-boundary text splitting for long messages. Auto-chunks at sentence boundaries to avoid truncation. Free, local, multiple voices.",
+          "Neural-quality TTS with word-boundary text splitting for long messages. Auto-chunks at sentence boundaries to avoid truncation. Free, multiple voices, online: the spoken text goes to Microsoft.",
       },
     ],
     installTabs: [
