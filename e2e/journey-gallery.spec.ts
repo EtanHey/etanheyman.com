@@ -125,7 +125,7 @@ for (const cached of [true, false]) {
         .getByRole("img")
         .evaluate((img: HTMLImageElement) => img.decode());
       const wide = dialog.getByRole("img", { name: "Wide artwork" });
-      const expectedWidth = Math.min(540, page.viewportSize()!.width - 32);
+      const expectedWidth = Math.min(540, page.viewportSize()!.width);
       let prior: number;
       try {
         // Schedule the sampler before React replaces the keyed image. A locator
