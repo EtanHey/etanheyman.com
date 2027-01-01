@@ -8,39 +8,42 @@ Complete reference of all MCP tools exposed by the Golems ecosystem. Use these i
 
 ## Setup
 
-The three daemon MCPs (brainlayer, voicelayer, cmuxlayer) run as persistent macOS LaunchAgents. Other MCP servers are configured in `.mcp.json`:
+The daemon MCPs (brainlayer, voicelayer, cmuxlayer) keep running in the background on macOS, and each session connects to them. Configure them and the other MCP servers in `.mcp.json`:
 
 ```json
 {
-  "brainlayer": {
-    "command": "brainlayer-mcp"
-  },
-  "voicelayer": {
-    "command": "voicelayer-mcp"
-  },
-  "golems-glm": {
-    "command": "bun",
-    "args": ["run", "packages/shared/src/glm/mcp-server.ts"]
+  "mcpServers": {
+    "brainlayer": {
+      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"
+    },
+    "voicelayer": {
+      "command": "socat",
+      "args": ["STDIO", "UNIX-CONNECT:/tmp/voicelayer-mcp.sock"]
+    },
+    "golems-glm": {
+      "command": "bun",
+      "args": ["run", "packages/shared/src/glm/mcp-server.ts"]
+    }
   }
 }
 ```
 
-Additional MCP servers (supabase, exa, context7, whatsapp-mcp) are configured globally in `~/.claude/.mcp.json`.
+Additional MCP servers (supabase, exa, context7, whatsapp-mcp) are configured globally in `~/.claude.json`.
 
 Then in Claude Code: `/tools` or use `@brainlayer` in any prompt.
 
 ## All MCP Servers
 
-| Server | Command | Tools | Purpose |
-|--------|---------|-------|---------|
-| **brainlayer** | `brainlayer-mcp` | 12 | Memory layer — search, store, digest 284K+ indexed conversation chunks |
-| **voicelayer** | `voicelayer-mcp` | 6 | Voice I/O — TTS + STT via VoiceBar daemon |
-| **cmuxlayer** | native MCP daemon | 10+ | Terminal multiplexer — panes, splits, agent orchestration |
-| **golems-glm** | `bun run packages/shared/src/glm/mcp-server.ts` | 2 | Local GLM-4.7-Flash — summarize, score/classify (experimental) |
-| **supabase** | `@supabase/mcp-server-supabase` | 20+ | Database access, SQL, migrations, types |
-| **exa** | `exa-mcp-server` | 3 | Web search, code context, company research |
-| **context7** | `context7-mcp` | 2 | Library documentation lookup |
-| **whatsapp-mcp** | `whatsapp-mcp` | 10+ | WhatsApp messaging — send, read, search contacts |
+| Server | Command | Purpose |
+|--------|---------|---------|
+| **brainlayer** | `brainlayer-mcp-stdio-bridge` | Memory: search past sessions, save and look up notes |
+| **voicelayer** | `socat` to the VoiceLayer socket | Voice: speak, ask, read answers back |
+| **cmuxlayer** | native MCP daemon | Terminal multiplexer — panes, splits, agent orchestration |
+| **golems-glm** | `bun run packages/shared/src/glm/mcp-server.ts` | Local GLM-4.7-Flash — summarize, score/classify (experimental) |
+| **supabase** | `@supabase/mcp-server-supabase` | Database access, SQL, migrations, types |
+| **exa** | `exa-mcp-server` | Web search, code context, company research |
+| **context7** | `context7-mcp` | Library documentation lookup |
+| **whatsapp-mcp** | `whatsapp-mcp` | WhatsApp messaging — send, read, search contacts |
 
 ---
 
@@ -247,152 +250,81 @@ Quick job statistics.
 
 ## Memory Tools (brainlayer)
 
-BrainLayer provides persistent memory across Claude Code sessions — semantic search over 284K+ indexed conversation chunks using bge-large-en-v1.5 embeddings (1024 dims) and sqlite-vec. BrainBar daemon (209KB native Swift binary) provides real-time indexing via hooks.
+BrainLayer gives your agents memory across sessions. Search runs by meaning (bge-large-en-v1.5 embeddings, 1024 dims, in sqlite-vec) and by keyword (FTS5). BrainBar, a native macOS app, serves the tools.
 
-### brainlayer_search
+A session starts with `brain_search`, `brain_store`, `brain_recall`, `brain_expand` and `expand_palette`. Call `expand_palette` to add the others.
 
-Semantic + keyword hybrid search across all past Claude Code sessions.
+### brain_search
 
-**Parameters:**
-- `query` (string, required) — Natural language search query
-- `project` (string, optional) — Filter by project path (e.g., `-Users-etanheyman-Gits-golems`)
-- `content_type` (enum, optional) — Filter by type: `ai_code`, `stack_trace`, `user_message`, `assistant_text`, `file_read`, `git_diff`
-- `source` (enum, optional) — Filter by source: `claude_code`, `whatsapp`, `youtube`, `all`
-- `tag` (string, optional) — Filter by enrichment tag (e.g., `bug-fix`, `authentication`)
-- `intent` (enum, optional) — Filter by intent: `debugging`, `designing`, `configuring`, `discussing`, `deciding`, `implementing`, `reviewing`
-- `importance_min` (number, optional) — Minimum importance score (1-10)
-- `num_results` (number, default: 5) — Max results
-
-**Returns:** Matching chunks with content, score, project, and timestamp
-
-### brainlayer_context
-
-Get surrounding conversation context for a search result.
+Search past sessions and saved notes by meaning and by keyword.
 
 **Parameters:**
-- `chunk_id` (string, required) — Chunk ID from a search result
-- `before` (number, default: 3) — Chunks before target
-- `after` (number, default: 3) — Chunks after target
+- `query` (string, required): what to look for
+- `project` (string, optional): filter by project
+- `source` (string, optional): filter by source
+- `tag` (string, optional): filter by tag
+- `importance_min` (number, optional): minimum importance (1-10)
+- `date_from`, `date_to` (string, optional): only notes from this period
+- `num_results` (number, default: 5): most results to return
 
-**Returns:** The chunk plus surrounding conversation turns for full context
-
-### brainlayer_stats
-
-Knowledge base statistics.
-
-**Returns:** Total chunks, projects indexed, database size, content type breakdown
-
-### brainlayer_list_projects
-
-List all indexed projects.
-
-**Returns:** Project paths with chunk counts
-
-### brainlayer_file_timeline
-
-Get the interaction timeline for a specific file across sessions.
-
-**Parameters:**
-- `file_path` (string, required) — File path or partial path (e.g., `telegram-bot.ts`)
-- `project` (string, optional) — Filter by project
-- `limit` (number, default: 50) — Max interactions
-
-**Returns:** Chronological list of all sessions that read, edited, or wrote to the file
-
-### brainlayer_operations
-
-Get logical operation groups for a session (read-edit-test cycles, research chains, debug sequences).
-
-**Parameters:**
-- `session_id` (string, required) — Session ID to query
-
-**Returns:** Grouped operations with types and file lists
-
-### brainlayer_regression
-
-Analyze a file for regressions — shows the last successful operation and all changes after it.
-
-**Parameters:**
-- `file_path` (string, required) — File path to analyze
-- `project` (string, optional) — Filter by project
-
-**Returns:** Last success point and subsequent changes
-
-### brainlayer_plan_links
-
-Query plan-linked sessions — which plan/phase a session belongs to, or all sessions for a plan.
-
-**Parameters:**
-- `session_id` (string, optional) — Session ID to look up
-- `plan_name` (string, optional) — Plan name to query
-- `project` (string, optional) — Filter by project
-
-**Returns:** Plan/phase associations for sessions
+**Returns:** Matching chunks with their text, score, project and date
 
 ### brain_store
 
-Store a new memory chunk with tags and importance scoring.
+Save a note: a decision, a lesson, a bug.
 
 **Parameters:**
-- `content` (string, required) — Text content to store
-- `tags` (array, optional) — Tags for categorization (e.g., `["decision", "6pm-mini"]`)
-- `importance` (number, optional) — Importance score 1-10
+- `content` (string, required): the note
+- `tags` (array, optional): tags to find it by
+- `importance` (number, default: 5): importance from 1 to 10
+- `project` (string, optional): the project it belongs to
 
-**Returns:** Stored chunk ID and confirmation
+**Returns:** The outcome, and the chunk ID when the note was stored
 
-### brain_digest
+### brain_recall
 
-Digest large content into structured knowledge — extracts entities, relations, and action items. Three modes: auto (detect content type), conversation (Claude Code sessions), document (reports, research).
-
-**Parameters:**
-- `raw_content` (string, required) — Raw text to digest
-- `mode` (enum, optional) — `auto`, `conversation`, or `document`
-
-**Returns:** Extracted entities, relations, and action items stored in BrainLayer
-
-### brain_entity
-
-Query a specific entity by name — returns all known facts, relations, and mentions.
+Session context and database statistics.
 
 **Parameters:**
-- `name` (string, required) — Entity name to look up
-
-**Returns:** Entity details with relations and source chunks
+- `mode` (string, default: `stats`): `stats`, `context` or `injections`
+- `session_id` (string): needed for `context`
+- `limit` (number, default: 8): most items to return
 
 ### brain_expand
 
-Expand a search result with related knowledge — follows entity relations to surface connected information.
+Read what was said around a search result.
 
 **Parameters:**
-- `chunk_id` (string, required) — Starting chunk ID
-- `depth` (number, default: 1) — How many relation hops to follow
+- `chunk_id` (string, required): the chunk ID from a search result
+- `before` (number, default: 3): chunks before it
+- `after` (number, default: 3): chunks after it
 
-**Returns:** Related chunks and entities
+**Returns:** The chunk with its neighbours, in order
 
-### brain_tags
+### brain_digest
 
-List all tags in the knowledge base with counts.
-
-**Returns:** Tag list with frequency counts
-
-### brain_subscribe / brain_unsubscribe
-
-Subscribe to real-time updates for a topic or entity. Notifications arrive via the pubsub system.
+Store a long text, such as a transcript or a document, as one searchable note. It links the people and projects the knowledge graph already knows.
 
 **Parameters:**
-- `topic` (string, required) — Topic or entity name to watch
+- `content` (string, required): the text
+- `title` (string, optional): what the text is
+- `project` (string, optional): the project it belongs to
 
-### brain_update
+### brain_entity / brain_get_person
 
-Update an existing chunk's content, tags, or importance.
+Look up a project, a person or a concept in the knowledge graph.
 
 **Parameters:**
-- `chunk_id` (string, required) — Chunk ID to update
-- `content` (string, optional) — New content
-- `tags` (array, optional) — Updated tags
-- `importance` (number, optional) — Updated importance score
+- `query` (string, required by `brain_entity`) or `name` (string, required by `brain_get_person`): the name to look up
 
-**Returns:** Updated chunk confirmation
+**Returns:** What the graph knows, with relations and the notes behind them
+
+### Other tools
+
+- `brain_tags`: find the tags in use
+- `brain_update`: change the importance or the tags of a note
+- `brain_archive` / `brain_supersede`: retire a note, or replace it with a newer one
+- `brain_subscribe` / `brain_unsubscribe` / `brain_ack`: hear about new notes from other sessions
 
 ---
 
@@ -483,7 +415,7 @@ Key capabilities: semantic web search, code context retrieval, company research.
 
 - **Email tools** use Supabase directly (cloud-first architecture)
 - **Job tools** query Supabase `golem_jobs` and `scrape_activity` tables
-- **BrainLayer tools** query local sqlite-vec database (284K+ chunks, FTS5 + vector hybrid search, faceted tag schema)
+- **BrainLayer tools** query local sqlite-vec database (FTS5 + vector hybrid search)
 - **GLM tools** run locally via Ollama (no network, ~3-8s per call on M1 Pro)
 - **Scoring:** Email scores 1-10 (10=urgent), Job scores 1-10 (8+=hot match)
 - **Categories:** Email categories are semantic (job, interview, subscription, tech-update, newsletter, promo, social, other)

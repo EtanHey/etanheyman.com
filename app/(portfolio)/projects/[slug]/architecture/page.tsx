@@ -30,7 +30,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProjectBySlugOrId(slug);
-  if (!project) return {};
+  if (!project || !getArchitectureData(slug)) notFound();
 
   const title = `${project.title} — Architecture | Etan Heyman`;
   const description = `Technical architecture deep-dive for ${project.title}. Data pipelines, search systems, and infrastructure decisions.`;

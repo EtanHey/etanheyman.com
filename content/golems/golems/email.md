@@ -45,7 +45,7 @@ Routes emails to domain golems based on content patterns:
 - `gmail-client.ts` — OAuth2 auth, polling logic
 - `scorer.ts` — Gemini/Ollama/Haiku scoring pipeline (multi-backend)
 - `db-client.ts` — Supabase adapter with offline queue
-- `mcp-server.ts` — MCP server (7 email tools + 2 teller tools)
+- `mcp-server.ts` — MCP server (email and teller tools)
 - `types.ts` — TypeScript interfaces
 
 **Routing & Processing:**

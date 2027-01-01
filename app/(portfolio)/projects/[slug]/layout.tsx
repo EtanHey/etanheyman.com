@@ -1,10 +1,15 @@
+import { notFound } from "next/navigation";
 import {
   getProjectShowcaseConfig,
   getDefaultAccent,
   isMiniSiteProject,
 } from "./project-showcase-config";
 import { getProjectBySlugOrId } from "@/lib/projects";
+import { getArchitectureData } from "./architecture-config";
+import { getFeaturesData } from "./features-config";
+import { getGettingStartedData } from "./getting-started-config";
 import { MiniSiteNav } from "./components/MiniSiteNav";
+import { SectionGuard } from "./components/SectionGuard";
 
 function buildJsonLd(
   project: {
@@ -43,33 +48,49 @@ export default async function ProjectLayout({
 }) {
   const { slug } = await params;
 
+  // AIDEV-NOTE: An unknown project must be refused here, not in the page. This
+  // layout is above ./loading.tsx; below it the response has started as a 200.
+  // No loading.tsx may be added above this folder for the same reason.
+  const project = await getProjectBySlugOrId(slug);
+  if (!project) notFound();
+
+  const missingSections = [
+    !getGettingStartedData(slug) && "docs",
+    !getFeaturesData(slug) && "features",
+    !getArchitectureData(slug) && "architecture",
+  ].filter((section) => section !== false);
+  const guard = <SectionGuard missing={missingSections} />;
+
   if (!isMiniSiteProject(slug)) {
-    return <>{children}</>;
+    return (
+      <>
+        {guard}
+        {children}
+      </>
+    );
   }
 
   const config = getProjectShowcaseConfig(slug);
   const accent = config?.accent ?? getDefaultAccent();
   const notice = config?.maintenanceNotice;
-  const project = await getProjectBySlugOrId(slug);
 
-  const jsonLd = project ? buildJsonLd(project, slug) : null;
+  const jsonLd = buildJsonLd(project, slug);
 
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(jsonLd).replace(/\u003c\/script/gi, "<\\/script"),
-          }}
-        />
-      )}
+      {guard}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/\u003c\/script/gi, "<\\/script"),
+        }}
+      />
       <MiniSiteNav
         slug={slug}
         accentColor={accent.color}
         accentColorRgb={accent.colorRgb}
-        title={project?.title ?? slug}
-        logoUrl={project?.logoUrl ?? null}
+        title={project.title}
+        logoUrl={project.logoUrl}
       />
       {notice && (
         <aside className="mx-auto mt-4 w-full max-w-5xl px-4 md:px-8" aria-label="Maintenance notice">

@@ -26,7 +26,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProjectBySlugOrId(slug);
-  if (!project) return {};
+  if (!project || !getGettingStartedData(slug)) notFound();
 
   const title = `${project.title} — Get Started | Etan Heyman`;
   const description = `Quick-start guide for ${project.title}. Installation, configuration, and first steps.`;

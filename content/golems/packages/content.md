@@ -9,11 +9,11 @@ description: "Remotion animations, ComfyUI image generation, data visualizations
 
 ## What It Does
 
-ContentGolem handles **all content creation and publishing**: visual content (animations, images, data viz), LinkedIn posts, Soltome publishing, ghostwriting, and content strategy. All visual output is brand-aware via per-project `brand.json` configs.
+ContentGolem creates animations, images, and data visualizations. Its text workflows also supported LinkedIn posts, Soltome publishing, ghostwriting, and content strategy. All visual output is brand-aware via per-project `brand.json` configs.
 
 ## Architecture
 
-ContentGolem has two distinct halves:
+ContentGolem combined a visual content factory with text publishing workflows.
 
 ### Visual Content Factory (in `packages/content/src/`)
 
@@ -28,8 +28,8 @@ Fully implemented pipelines:
 
 ### Text Publishing (in skills + services)
 
-- **`golem-powers/content/`** skill — draft workflow (draft > critique > refine > publish)
-- **`golem-powers/linkedin-post/`** skill — LinkedIn-specific drafting with 2026 algorithm rules
+- **`golem-powers/content/` (since retired)** skill — draft workflow (draft > critique > refine > publish)
+- **`golem-powers/linkedin-post/` (since retired)** skill — LinkedIn-specific drafting with 2026 algorithm rules
 - **Soltome client** — API client in `@golems/services`
 - **Soltome learner** — 2am scheduled task: scrapes trending posts and learns patterns
 
@@ -79,7 +79,7 @@ SVG-to-PNG infographics from live Supabase/BrainLayer data:
 |---------|--------|-------------|
 | `jobs` | `golem_jobs`, `scrape_activity` | Top tags, weekly trends, scrape stats |
 | `finance` | `llm_usage`, `subscriptions` | LLM costs by model, daily costs |
-| `brain` | BrainLayer SQLite | Chunk growth, project coverage, enrichment % |
+| `brain` | BrainLayer SQLite | Chunk growth, project coverage |
 | `activity` | `golem_events`, `service_runs` | Golem activity, service health |
 
 Templates: `linkedin-card` (1200x627), `instagram-square` (1080x1080), `story-format` (1080x1920).
