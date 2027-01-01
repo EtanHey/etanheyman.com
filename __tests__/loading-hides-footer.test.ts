@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import AccessibilityLoading from "../app/(portfolio)/accessibility/loading";
 import PrivacyLoading from "../app/(portfolio)/privacy/loading";
 import TermsLoading from "../app/(portfolio)/terms/loading";
+import ProjectLoading from "../app/(portfolio)/projects/[slug]/loading";
 import AboutLoading from "../app/(portfolio)/about/loading";
 import ContactLoading from "../app/(portfolio)/contact/loading";
 import Loading from "../app/(portfolio)/(pages)/loading";
@@ -17,11 +18,12 @@ describe("portfolio loading screens", () => {
     ["accessibility", AccessibilityLoading],
     ["privacy", PrivacyLoading],
     ["terms", TermsLoading],
+    ["project", ProjectLoading],
     ["about", AboutLoading],
     ["contact", ContactLoading],
   ])("%s carries the mark that hides the footer", (_name, Screen) => {
     expect(renderToStaticMarkup(createElement(Screen))).toMatch(
-      /^<div data-page-loading="true"/,
+      /^<(?:div|main) data-page-loading="true"/,
     );
   });
 
