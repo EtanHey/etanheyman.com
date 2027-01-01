@@ -1193,7 +1193,7 @@ Two terms carry most of the weight:
 - A **golem** is a domain-focused agent package: code, prompts, and integrations that work together for a bounded job such as recruiting, finance, scheduling, job search, or content.
 - A **skill** is a `SKILL.md` workflow that an AI coding agent such as Claude Code can load and follow. Skills may also ship scripts, references, adapters, fixtures, and executable evals.
 
-At the time of writing the tree has **13 workspace packages** and **56 skills** with a top-level `SKILL.md` under `skills/golem-powers/`. That directory also holds shared and hook-only entries that are not installable skills, so re-derive the count from a checkout instead of trusting this page:
+The tree has **13 workspace packages** at the time of writing. Each skill has a top-level `SKILL.md` under `skills/golem-powers/`. That directory also contains shared and hook-only entries. To count installable skills in your checkout, run:
 
 ```bash
 node scripts/check-skill-library.mjs
@@ -3437,7 +3437,7 @@ done
 
 ## Skills Library
 
-Ralph manages 55 reusable Claude Code skills in `skills/golem-powers/`. These are installable as Claude Code plugins and cover:
+Ralph manages reusable Claude Code skills in `skills/golem-powers/`. These are installable as Claude Code plugins and cover:
 
 - **Development:** commit, create-pr, worktrees, test-plan, lsp
 - **Operations:** railway, 1password, convex, github
@@ -3476,7 +3476,7 @@ packages/ralph/
 ├── lib/                   # Modular zsh library
 ├── ralph-ui/              # React Ink terminal dashboard
 ├── bun/                   # TypeScript story management
-├── skills/golem-powers/   # 55 Claude Code skills
+├── skills/golem-powers/   # Claude Code skills
 ├── rules-library/         # Exportable rules/context library
 └── prd-json/              # PRD story files
 ```

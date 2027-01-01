@@ -426,7 +426,7 @@ Four /goal outputs the same night surfaced critical issues only when externally 
 
 ### Agent-to-agent message delivery audit (cmux-agents)
 
-One Codex session emitted **64 orphaned inter-agent messages** — message headers written into the author's pane with no corresponding tool call that actually delivered them anywhere. The user's verbatim friction: *"Why do you have these messages in your chat but no one enters them?"* The new rule pairs the message header with its delivery call atomically: an agent cannot write a `[TO: another-agent]` envelope without invoking the delivery tool in the same turn. A companion rule fixes a related routing bug where 4 of 8 new agent panes landed in the wrong workspace, burning ~5 minutes of orchestrator context on manual recovery — now resolved by a pre-spawn workspace lookup. PR [#409](https://github.com/EtanHey/golems/pull/409).
+One Codex session emitted **64 orphaned inter-agent messages** — message headers written into the author's pane with no corresponding tool call that actually delivered them anywhere. The user's verbatim friction: *"Why do you have these messages in your chat but no one enters them?"* The new rule in `/cmux-agents` (since retired) pairs the message header with its delivery call atomically: an agent cannot write a `[TO: another-agent]` envelope without invoking the delivery tool in the same turn. A companion rule fixes a related routing bug where 4 of 8 new agent panes landed in the wrong workspace, burning ~5 minutes of orchestrator context on manual recovery — now resolved by a pre-spawn workspace lookup. PR [#409](https://github.com/EtanHey/golems/pull/409).
 
 ### Inherited-citation suspect rule (session-handoff)
 
