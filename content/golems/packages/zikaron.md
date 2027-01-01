@@ -33,7 +33,7 @@ Session files (JSONL) from your coding agents
 | Source | How it gets in |
 |--------|----------------|
 | Claude Code history | `brainlayer index` |
-| New sessions from Claude Code, Codex, Cursor and Antigravity | `brainlayer watch`, an optional background job |
+| New sessions from Claude Code, Codex, Cursor and Antigravity | The optional `watch`, `drain` and `hotlane` background jobs |
 | Codex CLI sessions | `brainlayer ingest-codex` |
 | T3 threads | `brainlayer ingest-t3` |
 | YouTube transcripts | A script in the source checkout |

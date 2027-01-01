@@ -60,7 +60,7 @@ const architectureData: Record<string, ArchitectureSection[]> = {
     {
       title: "Hybrid Search",
       description:
-        "Vector similarity alone misses exact words. BrainLayer runs two searches: by meaning, with 1024-dimension embeddings, and by keyword, with FTS5. Weighted Reciprocal Rank Fusion merges the two ranked lists. By default the keyword side counts for three quarters of the score.",
+        "Vector similarity alone misses exact words. BrainLayer runs two searches: by meaning, with 1024-dimension embeddings, and by keyword, with FTS5. Weighted Reciprocal Rank Fusion merges the two ranked lists. By default a keyword match weighs 0.75 and a match by meaning 0.25.",
       codeExample: {
         language: "python",
         code: `# Weighted Reciprocal Rank Fusion
@@ -207,7 +207,7 @@ for chunk_id in all_results:
     {
       title: "Session Booking",
       description:
-        "Only one session can use the microphone at a time. VoiceLayer keeps a small JSON lock file with the owner's process ID, session ID and start time. The file is created in one atomic step, so two sessions cannot take it together. To see if the owner is still alive, VoiceLayer sends it signal zero. If the process is gone, the lock is cleared.",
+        "Only one session can use the microphone at a time. VoiceLayer keeps a small JSON lock file with the owner's process ID, session ID and start time. The file is created in one atomic step, so two sessions cannot take it together. To see if the owner is still alive, VoiceLayer checks whether that process still runs. If it is gone, the lock is cleared.",
       codeExample: {
         language: "typescript",
         code: `// Atomic lock creation (TOCTOU-safe)

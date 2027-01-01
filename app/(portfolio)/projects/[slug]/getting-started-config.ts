@@ -19,7 +19,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
         "Homebrew installs the command line tool and the bridge your agents connect through. Then create the config file and an empty database.",
       command:
         "brew install etanhey/layers/brainlayer\nbrainlayer setup\nbrainlayer bootstrap-db",
-      note: "pip install brainlayer also works (Python 3.11+), but it gives you the command line tool only, without the MCP tools.",
+      note: "pip install brainlayer (Python 3.11+) also gives you the command line tool, the Python library and the bridge. The MCP tools still need BrainBar, from step 3.",
     },
     {
       step: 2,
@@ -27,18 +27,22 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       description:
         "BrainLayer reads your Claude Code sessions, splits them into chunks and makes a 1024-dimension embedding for each one, on your Mac.",
       command: "brainlayer index",
-      note: "The first run downloads the embedding model. Run it again later to add new sessions.",
+      note: "Skip this if the Mac has no Claude Code sessions yet: without their folder it stops with an error. The first run downloads the embedding model. Run it again later to add new sessions.",
     },
     {
       step: 3,
+      title: "Install BrainBar",
+      description:
+        "BrainBar is the macOS app that serves BrainLayer to your agents. Install it, then start it.",
+      command:
+        "brew install --cask etanhey/layers/brainbar\nbrainlayer brainbar activate",
+    },
+    {
+      step: 4,
       title: "Connect your agent",
       description:
-        "Install BrainBar, the macOS app that serves BrainLayer, then add the bridge to your Claude Code config.",
-      command: `// brew install --cask etanhey/layers/brainbar
-// brainlayer brainbar activate
-
-// ~/.claude.json
-{
+        "Add the bridge to ~/.claude.json, the Claude Code config. This is the path Homebrew uses on Apple Silicon.",
+      command: `{
   "mcpServers": {
     "brainlayer": {
       "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"
@@ -46,25 +50,26 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
   }
 }`,
       language: "json",
-      note: "On an Intel Mac the path starts with /usr/local instead of /opt/homebrew.",
+      note: "On an Intel Mac the path starts with /usr/local instead of /opt/homebrew. If you used pip, run which brainlayer-mcp-stdio-bridge to find yours.",
     },
     {
-      step: 4,
+      step: 5,
       title: "Run your first search",
       description:
         "Ask in plain words. Each result shows its text, its project, its score and an ID you can open.",
       command: 'brainlayer search "how did I implement auth"',
     },
     {
-      step: 5,
+      step: 6,
       title: "Follow new sessions (optional)",
       description:
-        "A background job can pick up new sessions while you work. This installs that job alone. Without it, run brainlayer index again when you want to catch up.",
-      command: "brainlayer setup --launchd --target watch",
-      note: "Leave out --target to install every background job, backups included. With Drive access, the backup jobs upload your database and session files to your own Google Drive; session files can also go to iCloud if you set that up.",
+        "Three background jobs work together: watch finds new sessions, drain saves them, and hotlane prepares them for search by meaning. Without them, run brainlayer index again when you want to catch up.",
+      command:
+        "brainlayer setup --launchd --target drain\nbrainlayer setup --launchd --target watch\nbrainlayer setup --launchd --target hotlane",
+      note: "These commands leave the backups off. Leave out --target to install every background job, backups included. With Drive access, the backup jobs upload your database and session files to your own Google Drive; session files can also go to iCloud if you set that up.",
     },
     {
-      step: 6,
+      step: 7,
       title: "Full documentation",
       description:
         "The full docs cover the tools, the search filters and the configuration options.",
@@ -89,9 +94,8 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 2,
       title: "Configure MCP",
       description:
-        "VoiceLayer runs as a singleton daemon on a Unix socket — each Claude session connects through a lightweight socat shim. Add this to any repo's .mcp.json.",
-      command: `// .mcp.json
-{
+        "One VoiceLayer daemon serves every session. Each session connects to it through socat, a small command line tool. Add this to any repo's .mcp.json.",
+      command: `{
   "mcpServers": {
     "voicelayer": {
       "command": "socat",
@@ -145,9 +149,8 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 2,
       title: "Configure MCP",
       description:
-        "Add cmuxlayer to your Claude Code MCP configuration. The server offers its tools automatically.",
-      command: `// ~/.claude/settings.json
-{
+        "Add cmuxlayer to your Claude Code MCP configuration (~/.claude/settings.json). The server offers its tools automatically.",
+      command: `{
   "mcpServers": {
     "cmux": {
       "command": "node",
@@ -211,9 +214,8 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
     {
       step: 4,
       title: "Configure MCP",
-      description: "Add the WhatsApp MCP server to Claude Code or Cursor.",
-      command: `// ~/.claude/settings.json
-{
+      description: "Add the WhatsApp MCP server to Claude Code (~/.claude/settings.json) or Cursor.",
+      command: `{
   "mcpServers": {
     "whatsapp": {
       "command": "uv",

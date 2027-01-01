@@ -62,7 +62,7 @@ brain_search(
       title: "BrainBar Daemon",
       tagline: "The native macOS app that serves your agents",
       description:
-        "BrainBar is a native Swift app that serves BrainLayer over a Unix socket. launchd keeps it running. Agents connect through a small bridge that reconnects by itself when BrainBar restarts. New sessions are picked up by a separate background job, brainlayer watch.",
+        "BrainBar is a native Swift app that serves BrainLayer over a Unix socket. launchd keeps it running. Agents connect through a small bridge that reconnects by itself when BrainBar restarts. New sessions are picked up by separate background jobs.",
       highlights: [
         "Native Swift, with an optional menu bar window",
         "MCP over a Unix socket",
@@ -88,10 +88,10 @@ brain_search(
       title: "Where Memories Come From",
       tagline: "Sessions from the agents you already use",
       description:
-        "BrainLayer reads the session files your coding agents write. brainlayer index reads Claude Code history. An optional background job follows new sessions from Claude Code, Codex, Cursor and Antigravity. Separate commands import Codex CLI sessions and T3 threads. Agents can also save a note themselves.",
+        "BrainLayer reads the session files your coding agents write. brainlayer index reads Claude Code history. Optional background jobs follow new sessions from Claude Code, Codex, Cursor and Antigravity. Separate commands import Codex CLI sessions and T3 threads. Agents can also save a note themselves.",
       highlights: [
         "Claude Code: brainlayer index",
-        "New sessions as they are written: brainlayer watch",
+        "New sessions as they are written: the watch, drain and hotlane jobs",
         "Codex CLI: brainlayer ingest-codex",
         "T3 threads: brainlayer ingest-t3",
         "YouTube transcripts: a script in the source checkout",
@@ -185,9 +185,9 @@ brain_search(
       title: "App-owned MCP Daemon",
       tagline: "One voice daemon, owned by VoiceBar",
       description:
-        "VoiceLayer runs as one daemon on a Unix socket. VoiceBar starts it as a child process, so it can use the app's microphone permission, and starts it again if it stops. Every session connects through a small socat shim.",
+        "VoiceLayer runs as one daemon on a Unix socket. VoiceBar starts it as a child process, so it can use the app's microphone permission, and starts it again if it stops. Every session connects to it through socat, a small command line tool.",
       highlights: [
-        "One process for every session, through socat shims",
+        "One process for every session",
         "Owned by VoiceBar.app, which holds the microphone permission",
         "VoiceBar starts the daemon again if it stops",
         "Session booking clears locks left by dead processes",

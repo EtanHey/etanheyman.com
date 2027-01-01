@@ -72,6 +72,14 @@ export function CodeBlock({
             <code>{tabs[activeTab].command}</code>
           </pre>
         )}
+        {tabs[activeTab].note && (
+          <p
+            className="mt-4 font-mono text-[11px] leading-relaxed md:text-[12px]"
+            style={{ color: `color-mix(in srgb, ${accentColor} 60%, white)` }}
+          >
+            {tabs[activeTab].note}
+          </p>
+        )}
       </div>
     </div>
   );

@@ -48,11 +48,11 @@ const DEFAULT_MESSAGES: ConversationMessage[] = [
       "Found 8 results across 2 projects",
       "",
       "#1  JWT middleware in shared/auth.ts",
-      "    Score: 0.016 \u00b7 Project: golems",
+      "    Project: golems",
       '    "Created verifyToken() with RS256 + refresh rotation..."',
       "",
       "#2  RLS policies for user tables",
-      "    Score: 0.015 \u00b7 Project: golems",
+      "    Project: golems",
     ],
   },
   {

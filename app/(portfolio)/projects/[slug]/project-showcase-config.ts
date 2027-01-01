@@ -19,6 +19,8 @@ export interface ProjectFeature {
 export interface InstallTab {
   label: string;
   command: string;
+  // A line under the code, for what must not be in the copied text.
+  note?: string;
   highlightedHtml?: string;
 }
 
@@ -59,7 +61,7 @@ const configs: Record<string, ProjectShowcaseConfig> = {
         iconName: "Search",
         title: "Hybrid Search",
         description:
-          "Every search runs by meaning (bge-large-en-v1.5 vectors) and by keyword (SQLite FTS5). Weighted Reciprocal Rank Fusion merges the two lists into one.",
+          "Search runs by meaning (bge-large-en-v1.5 vectors) and by keyword (SQLite FTS5), and weighted Reciprocal Rank Fusion merges the two lists. When there is no vector for the query, it uses keywords alone.",
       },
       {
         iconName: "Cpu",
@@ -85,11 +87,13 @@ const configs: Record<string, ProjectShowcaseConfig> = {
         label: "Homebrew",
         command:
           "brew install etanhey/layers/brainlayer\nbrainlayer setup\nbrainlayer bootstrap-db\nbrainlayer index\nbrew install --cask etanhey/layers/brainbar\nbrainlayer brainbar activate",
+        note: "No Claude Code sessions on this Mac yet? Leave out brainlayer index: without their folder it stops with an error.",
       },
       {
         label: "MCP Config",
         command:
-          '// Apple Silicon path. On an Intel Mac: /usr/local/opt/...\n{\n  "mcpServers": {\n    "brainlayer": {\n      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"\n    }\n  }\n}',
+          '{\n  "mcpServers": {\n    "brainlayer": {\n      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"\n    }\n  }\n}',
+        note: "Goes in ~/.claude.json. On an Intel Mac the path starts with /usr/local instead of /opt/homebrew.",
       },
       {
         label: "First search",
@@ -136,7 +140,7 @@ const configs: Record<string, ProjectShowcaseConfig> = {
         iconName: "Zap",
         title: "One Shared Daemon",
         description:
-          "One voice daemon serves every session through a small socat shim. VoiceBar starts it and keeps it running, so it can use the app's microphone permission.",
+          "One voice daemon serves every session, so each one only opens a small connection to it. VoiceBar starts it and keeps it running, so it can use the app's microphone permission.",
       },
       {
         iconName: "Volume2",
@@ -149,7 +153,7 @@ const configs: Record<string, ProjectShowcaseConfig> = {
       {
         label: "Homebrew",
         command:
-          "brew tap etanhey/layers\nbrew trust etanhey/layers\nbrew install etanhey/layers/voicelayer\nbrew install --cask etanhey/layers/voicebar",
+          "brew tap etanhey/layers\nbrew trust etanhey/layers\nbrew install etanhey/layers/voicelayer\nbrew install --cask etanhey/layers/voicebar\nvoicelayer setup",
       },
       {
         label: "MCP Config",

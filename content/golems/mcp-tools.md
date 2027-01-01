@@ -12,16 +12,18 @@ The daemon MCPs (brainlayer, voicelayer, cmuxlayer) keep running in the backgrou
 
 ```json
 {
-  "brainlayer": {
-    "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"
-  },
-  "voicelayer": {
-    "command": "socat",
-    "args": ["STDIO", "UNIX-CONNECT:/tmp/voicelayer-mcp.sock"]
-  },
-  "golems-glm": {
-    "command": "bun",
-    "args": ["run", "packages/shared/src/glm/mcp-server.ts"]
+  "mcpServers": {
+    "brainlayer": {
+      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"
+    },
+    "voicelayer": {
+      "command": "socat",
+      "args": ["STDIO", "UNIX-CONNECT:/tmp/voicelayer-mcp.sock"]
+    },
+    "golems-glm": {
+      "command": "bun",
+      "args": ["run", "packages/shared/src/glm/mcp-server.ts"]
+    }
   }
 }
 ```
@@ -259,7 +261,6 @@ Search past sessions and saved notes by meaning and by keyword.
 **Parameters:**
 - `query` (string, required): what to look for
 - `project` (string, optional): filter by project
-- `content_type` (string, optional): for example `ai_code`, `stack_trace`, `user_message`
 - `source` (string, optional): filter by source
 - `tag` (string, optional): filter by tag
 - `importance_min` (number, optional): minimum importance (1-10)

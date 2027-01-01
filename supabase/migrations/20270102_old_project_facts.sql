@@ -27,7 +27,7 @@ WHERE project_id = (SELECT id FROM public.projects WHERE slug = 'brainlayer')
 
 UPDATE public.project_journey_steps
 SET title = 'Following New Sessions',
-    description = 'A background job can pick up new sessions from Claude Code, Codex, Cursor and Antigravity as they are written. Codex CLI sessions and T3 threads have their own import commands.'
+    description = 'Background jobs can pick up new sessions from Claude Code, Codex, Cursor and Antigravity as they are written. Codex CLI sessions and T3 threads have their own import commands.'
 WHERE project_id = (SELECT id FROM public.projects WHERE slug = 'brainlayer')
   AND step_order = 5
   AND title = 'Scale: 268K+ Chunks'
@@ -78,7 +78,7 @@ COMMIT;
 -- WHERE project_id = (SELECT id FROM public.projects WHERE slug = 'brainlayer')
 --   AND step_order = 5
 --   AND title = 'Following New Sessions'
---   AND description = 'A background job can pick up new sessions from Claude Code, Codex, Cursor and Antigravity as they are written. Codex CLI sessions and T3 threads have their own import commands.';
+--   AND description = 'Background jobs can pick up new sessions from Claude Code, Codex, Cursor and Antigravity as they are written. Codex CLI sessions and T3 threads have their own import commands.';
 --
 -- UPDATE public.project_journey_steps
 -- SET title = '5 Voice Modes',

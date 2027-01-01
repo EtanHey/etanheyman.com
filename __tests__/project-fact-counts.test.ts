@@ -1,5 +1,9 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { getArchitectureData } from "@/app/(portfolio)/projects/[slug]/architecture-config";
+import { getFeaturesData } from "@/app/(portfolio)/projects/[slug]/features-config";
+import { getGettingStartedData } from "@/app/(portfolio)/projects/[slug]/getting-started-config";
+import { getProjectShowcaseConfig } from "@/app/(portfolio)/projects/[slug]/project-showcase-config";
 
 // AIDEV-NOTE: Counts of tests, tools, chunks and modes change with every release of the projects, and
 // nobody updates them here. This reads the SOURCE of the pages, so a number filled in from a generated
@@ -7,11 +11,13 @@ import { describe, expect, it } from "vitest";
 const UNIT = "(?:test files|tests|tools|chunks|modes|assertions)";
 const NUMBER = "(?:\\d+(?:,\\d{3})*(?:\\.\\d+)?[KM]?\\+?|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
 const WORDS = "(?:[a-z][a-z0-9/-]*\\s+){0,3}";
+// "Python 3.11 supports these tools" names a version, not a count.
+const START = "(?<![\\w.,$#-])(?<!\\b(?:Python|Node(?:\\.js)?|macOS|SQLite|Swift|version)\\s)";
 const COUNTS = [
   // "14 MCP tools", "284,000+ conversation chunks", "Two tools"
-  `(?<![\\w.,$#-])${NUMBER}[\\s-]+(?:[+&]\\s*)?${WORDS}${UNIT}\\b`,
+  `${START}${NUMBER}[\\s-]+(?:[+&]\\s*)?${WORDS}${UNIT}\\b`,
   // "3-mode ingestion", "a 12-tool server"
-  `(?<![\\w.,$#-])${NUMBER}-(?:test|tool|chunk|mode)\\b`,
+  `${START}${NUMBER}-(?:test|tool|chunk|mode)\\b`,
   // "Tests passing (47/47)", "Tests: 1,179"
   `\\b${UNIT}(?:\\s+(?:passing|passed|pass|total|count))?\\s*[:(=]+\\s*\\d`,
   // A typed number hidden in an expression: `{stats.tools + 11 + 22} tools`
@@ -106,8 +112,49 @@ describe("hand-typed counts on the project pages", () => {
       "targeting about 2,000 characters per chunk",
       "{ value: 5, label: \"Supported CLIs\" }",
       "bge-large 1024-dim",
+      "Python 3.11 supports these tools",
       "| Tool | Use |\n|---|---|\n| brain_search | 1. Find |",
     ])
       expect(typedCounts(fine), fine).toEqual([]);
+  });
+});
+
+describe("JSON a visitor copies", () => {
+  const SLUGS = ["brainlayer", "voicelayer", "cmuxlayer", "whatsapp-mcp", "golems"];
+  const snippets = SLUGS.flatMap((slug) => [
+    ...(getGettingStartedData(slug) ?? [])
+      .filter((step) => step.language === "json")
+      .map((step) => [`${slug} docs, step ${step.step}`, step.command ?? ""]),
+    ...[...(getFeaturesData(slug) ?? []), ...(getArchitectureData(slug) ?? [])]
+      .filter((section) => section.codeExample?.language === "json")
+      .map((section) => [`${slug}, ${section.title}`, section.codeExample?.code ?? ""]),
+    // page.tsx colours every tab named "MCP" or "Config" as JSON.
+    ...(getProjectShowcaseConfig(slug)?.installTabs ?? [])
+      .filter((tab) => /mcp|config|json/i.test(tab.label))
+      .map((tab) => [`${slug}, tab ${tab.label}`, tab.command]),
+  ]);
+
+  it("covers the docs steps, the code examples and the install tabs", () => {
+    expect(snippets.map(([where]) => where)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^brainlayer docs, step/),
+        "voicelayer, Local Speech-to-Text",
+        "brainlayer, tab MCP Config",
+      ]),
+    );
+  });
+
+  it.each(snippets)("%s parses", (_where, code) => {
+    expect(() => JSON.parse(code)).not.toThrow();
+  });
+
+  it.each(files("content/golems", /\.md$/))("%s puts its servers under mcpServers", (page) => {
+    const bare = [...readFileSync(page, "utf8").matchAll(/```json\n([\s\S]*?)```/g)]
+      .map(([, code]) => JSON.parse(code) as Record<string, unknown>)
+      .flatMap((json) =>
+        Object.entries(json).filter(([, value]) => value instanceof Object && "command" in value),
+      )
+      .map(([name]) => name);
+    expect(bare).toEqual([]);
   });
 });

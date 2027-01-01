@@ -599,7 +599,7 @@ function HomepageHero() {
 
           <p className="m-0 text-center text-[0.72rem] text-[#b0a89c]">
             Or install individually:{" "}
-            <code className="text-[#e59500]">pip install brainlayer</code>
+            <code className="text-[#e59500]">brew install etanhey/layers/brainlayer</code>
             {" \u00B7 "}
             <code className="text-[#2dd4a8]">npm i voicelayer-mcp</code>
             {" \u00B7 "}
@@ -737,7 +737,7 @@ function BeforeAfterSection() {
 const individualInstalls = [
   {
     name: "BrainLayer",
-    command: "pip install brainlayer",
+    command: "brew install etanhey/layers/brainlayer",
     description:
       "Persistent memory — semantic search, entity graph, knowledge digest",
     color: "#e59500",
