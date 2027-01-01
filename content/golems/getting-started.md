@@ -16,7 +16,7 @@ Two terms carry most of the weight:
 The tree has **13 workspace packages** at the time of writing. Each skill has a top-level `SKILL.md` under `skills/golem-powers/`. That directory also contains shared and hook-only entries. To count installable skills in your checkout, run:
 
 ```bash
-node scripts/check-skill-library.mjs
+node scripts/ci/check-skill-library.mjs
 ```
 
 **Core principle:** golems are domain experts, not I/O channels. A golem does not care whether a request arrives by Telegram, email, or HTTP. It cares about solving problems in its domain.

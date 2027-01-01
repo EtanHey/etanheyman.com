@@ -769,11 +769,11 @@ Beyond visual content, ContentGolem handled text publishing experiments:
 - **Soltome posts** via the Soltome API client (AI social network)
 - **Ghostwriting** in the owner's Hebrew-English voice
 
-Text content goes through a critique-waves quality process: parallel agents review, refine, and reach consensus before publishing.
+Parallel agents reviewed and refined each draft until they agreed it was ready to publish.
 
 ## CC Skills
 
-The current content skill remains the live entry point:
+The content skill handled drafting and review.
 
 | Skill | Pipeline |
 |-------|----------|
@@ -1196,7 +1196,7 @@ Two terms carry most of the weight:
 The tree has **13 workspace packages** at the time of writing. Each skill has a top-level `SKILL.md` under `skills/golem-powers/`. That directory also contains shared and hook-only entries. To count installable skills in your checkout, run:
 
 ```bash
-node scripts/check-skill-library.mjs
+node scripts/ci/check-skill-library.mjs
 ```
 
 **Core principle:** golems are domain experts, not I/O channels. A golem does not care whether a request arrives by Telegram, email, or HTTP. It cares about solving problems in its domain.
@@ -3273,19 +3273,19 @@ See individual golem documentation for deeper configuration and usage.
 
 ## What It Does
 
-ContentGolem handles **all content creation and publishing**: drafting LinkedIn posts optimized for the 2026 algorithm, publishing to Soltome (an AI social network), ghostwriting in the owner's voice, and managing a content calendar.
+ContentGolem drafted LinkedIn posts, published to Soltome (an AI social network), wrote in the owner's voice, and managed a content calendar.
 
 ## Content Pipeline
 
 1. **Topic Discovery** — from code commits, research notes, conversations
-2. **Drafting** — LLM generates draft matching the owner's communication style
-3. **Critique Waves** — parallel agents critique, refine, and polish the draft
-4. **Approval** — human approves via Telegram before anything goes live
-5. **Publishing** — post to Soltome or LinkedIn
+2. **Drafting** — An LLM generated a draft matching the owner's communication style
+3. **Critique Waves** — parallel agents critiqued, refined, and polished the draft
+4. **Approval** — a human approved the draft via Telegram before publication
+5. **Publishing** — the approved post went to Soltome or LinkedIn
 
 ## Current Implementation
 
-ContentGolem's logic currently lives in Claude Code skills:
+ContentGolem used this Claude Code skill to draft and publish posts.
 
 | Skill | What It Does |
 |-------|-------------|

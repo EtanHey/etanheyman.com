@@ -9,11 +9,11 @@ description: "Remotion animations, ComfyUI image generation, data visualizations
 
 ## What It Does
 
-ContentGolem handles **all content creation and publishing**: visual content (animations, images, data viz), LinkedIn posts, Soltome publishing, ghostwriting, and content strategy. All visual output is brand-aware via per-project `brand.json` configs.
+ContentGolem creates animations, images, and data visualizations. Its text workflows also supported LinkedIn posts, Soltome publishing, ghostwriting, and content strategy. All visual output is brand-aware via per-project `brand.json` configs.
 
 ## Architecture
 
-ContentGolem has two distinct halves:
+ContentGolem combined a visual content factory with text publishing workflows.
 
 ### Visual Content Factory (in `packages/content/src/`)
 
