@@ -63,12 +63,18 @@ export interface ProjectJourneyStep {
   createdAt: string;
 }
 
+// AIDEV-NOTE: utfs.io serves these SVGs as application/octet-stream with
+// nosniff. Remove each override when its database images work in browsers.
+const imageOverrides = new Map([
+  ["cantaloupe-ai", "/images/projects/cantaloupe-ai.svg"],
+  ["ofektive-fitness", "/images/projects/ofektive-fitness.svg"],
+  ["gvi-mvp", "/images/projects/gvi-mvp.svg"],
+  ["sharon-fitness", "/images/projects/sharon-fitness.svg"],
+]);
+
 // Mappers
 function mapProjectFromDB(dbProject: ProjectDB, journeySteps?: ProjectJourneyStepDB[]): Project {
-  // AIDEV-NOTE: Remote SVG is application/octet-stream + nosniff. Remove this
-  // override once the database row points at a working image file.
-  const imageOverride = dbProject.slug === "cantaloupe-ai"
-    ? "/images/projects/cantaloupe-ai.svg" : null;
+  const imageOverride = dbProject.slug ? imageOverrides.get(dbProject.slug) : null;
   return {
     id: dbProject.id,
     slug: dbProject.slug,
