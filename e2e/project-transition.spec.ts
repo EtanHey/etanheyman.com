@@ -162,3 +162,167 @@ test("Back from a missing project never flies between cards", async ({
   await expect(card.locator("h3")).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute("data-saw-flight", "no");
 });
+
+async function openList(
+  page: import("@playwright/test").Page,
+  baseURL?: string,
+  slug = "brainlayer",
+) {
+  await installFixtureRoutes(page, baseURL);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/projects", { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  const card = page.locator(`main a[href="/projects/${slug}"]:has(h3)`);
+  await card.evaluate((link) =>
+    link.scrollIntoView({ behavior: "instant", block: "center" }),
+  );
+  return card;
+}
+
+async function latchFlight(
+  page: import("@playwright/test").Page,
+  fraction: number,
+) {
+  await page.evaluate((progress) => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector("[data-project-flight]")) return;
+      observer.disconnect();
+      for (const animation of document.getAnimations()) {
+        if (animation.id !== "project-panel") continue;
+        animation.pause();
+        animation.currentTime =
+          Number(animation.effect!.getTiming().duration) * progress;
+      }
+    });
+    observer.observe(document.body, { childList: true });
+  }, fraction);
+}
+
+for (const back of [true, false]) {
+  for (const fraction of [0.1, 0.5]) {
+    test(`turn ${back ? "Back to Forward" : "Forward to Back"} at ${fraction * 100}%`, async ({
+      page,
+    }, info) => {
+      const card = await openList(page, info.project.use.baseURL);
+      const flight = page.locator("[data-project-flight]");
+      if (back) {
+        await card.click();
+        await expect(page).toHaveURL(/\/projects\/brainlayer$/);
+        await expect(flight).toHaveCount(0);
+      }
+      await latchFlight(page, fraction);
+      if (back) await page.goBack();
+      else await card.click();
+      await expect(flight).toHaveCount(1);
+      const original = await flight.elementHandle();
+      const sample = () =>
+        flight.evaluate((layer) => {
+          const title = layer.querySelector("h1")!;
+          return {
+            position: title.getBoundingClientRect().toJSON(),
+            rest: Number(
+              getComputedStyle(title.querySelector("span")!).opacity,
+            ),
+            description: Number(
+              getComputedStyle(title.nextElementSibling!).opacity,
+            ),
+          };
+        });
+      const before = await sample();
+      // Adding or removing the picture on reversal creates new fades.
+      // Freeze those at the time the app assigned, before the next paint.
+      await flight.evaluate((layer) => {
+        const observer = new MutationObserver(() => {
+          observer.disconnect();
+          for (const animation of document.getAnimations()) {
+            if (animation.id === "project-panel") animation.pause();
+          }
+        });
+        observer.observe(layer, { childList: true });
+      });
+      if (back) {
+        expect
+          .soft(
+            await card.evaluate((link) =>
+              Number(getComputedStyle(link).opacity),
+            ),
+          )
+          .toBeGreaterThan(0);
+        await expect
+          .soft(flight.locator(":scope > div"))
+          .toHaveCount(0, { timeout: 200 });
+        await page.goForward();
+        await expect(page.locator("[data-project-heading]")).toBeAttached();
+      } else {
+        await page.goBack();
+        await expect(card).toBeAttached();
+      }
+      expect(await original!.evaluate((node) => node.isConnected)).toBe(true);
+      expect.soft(await sample()).toEqual(before);
+      if (back)
+        await expect
+          .soft(flight.locator(":scope > div:not([data-project-picture])"))
+          .toHaveCount(0, { timeout: 200 });
+      await page.evaluate(() => {
+        for (const animation of document.getAnimations()) {
+          if (animation.id === "project-panel") animation.play();
+        }
+      });
+      await expect(flight).toHaveCount(0);
+      await expect(
+        back ? page.locator("[data-project-heading] h1") : card.locator("h3"),
+      ).toBeVisible();
+    });
+  }
+}
+
+test("Back restores the finished Tools count on hover", async ({
+  page,
+}, info) => {
+  test.skip(info.project.use.hasTouch === true, "Stationary mouse hover");
+  const card = await openList(page, info.project.use.baseURL);
+  const count = card
+    .getByText("Tools", { exact: true })
+    .locator("..")
+    .locator("p")
+    .first();
+  await card.hover();
+  await expect(count).toHaveText(/^[1-9]$|^1[01]$/);
+  await expect(count).toHaveText("12");
+  await card.click();
+  await expect(page).toHaveURL(/\/projects\/brainlayer$/);
+  await expect(page.locator("[data-project-flight]")).toHaveCount(0);
+  await page.goBack();
+  await expect(card).toBeAttached();
+  await card.hover();
+  expect(await count.textContent()).toBe("12");
+});
+
+test("a shared PNG preview carries the mark", async ({ page }, info) => {
+  const card = await openList(page, info.project.use.baseURL, "mayart-candles");
+  await latchFlight(page, 0.5);
+  await card.click();
+  const flight = page.locator("[data-project-flight]");
+  await expect(flight).toHaveCount(1);
+  await expect(flight.locator(":scope > img")).toHaveCount(1);
+  await expect(flight.locator("[data-project-picture] img")).toHaveCount(0);
+});
+
+test("leaving the project via navigation clears the flight on arrival", async ({
+  page,
+}, info) => {
+  const card = await openList(page, info.project.use.baseURL);
+  await latchFlight(page, 0.1);
+  await card.click();
+  const flight = page.locator("[data-project-flight]");
+  await expect(flight).toHaveCount(1);
+  const menu = page.locator("nav:has(button):has(a[href='/about'])");
+  await menu.locator("button").click();
+  await menu.locator('a[href="/about"]').click();
+  await expect(page).toHaveURL(/\/about$/);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+  );
+  expect(await flight.count()).toBe(0);
+});
