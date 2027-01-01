@@ -33,7 +33,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string[] }> }) {
   const { slug } = await params;
   const canonical = publishedSlug(slug, new Set(flattenNav(getDocsNav()).map(d => d.slug)));
-  if (!canonical) return { title: 'Not Found' };
+  if (!canonical) notFound();
   const filePath = join(CONTENT_DIR, canonical) + '.md';
   const raw = readFileSync(filePath, 'utf-8');
   const { data, content } = matter(raw);
