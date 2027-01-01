@@ -777,7 +777,7 @@ The current content skill remains the live entry point:
 
 | Skill | Pipeline |
 |-------|----------|
-| `golem-powers/content/workflows/draft` | Text drafting + critique |
+| `golem-powers/content/workflows/draft` (since retired) | Text drafting + critique |
 
 ## Dependencies
 
@@ -3289,7 +3289,7 @@ ContentGolem's logic currently lives in Claude Code skills:
 
 | Skill | What It Does |
 |-------|-------------|
-| `golem-powers/content/` | Draft workflow (draft > critique > refine > publish) |
+| `golem-powers/content/` (since retired) | Draft workflow (draft > critique > refine > publish) |
 
 Supporting services in `@golems/services`:
 - **Soltome client** — API client for soltome.com

@@ -16,11 +16,9 @@ const nonSkills = new Set([
   "recruiter",
   "teller",
   "projects",
-  "content",
   "docs",
   "enrichment",
   "tokens",
-  "session",
   "settings",
   "login",
   "health",
@@ -40,55 +38,58 @@ const nonSkills = new Set([
 ]);
 
 function violations(file: string, source: string) {
-  // Limit exceptions to one occurrence in the dated sprint section.
-  const sprint =
-    file === "content/golems/skills.md"
-      ? "## Recent Skill Updates (2026-05-17)"
-      : file === "content/golems/journey.md"
-        ? "## May 17 2026: Friction-Reduction Sprint"
-        : undefined;
-  if (sprint && source.includes(sprint)) {
-    const start = source.indexOf(sprint);
-    const section = source.slice(start).split("\n## ")[0];
-    source = source.replace(
-      section,
-      section
-        .replace("- **`/cmux-agents` (since retired) envelope-vs-delivery", "")
-        .replace("- **`/presentation-builder` standing-preference", "")
-        .replace("### Agent-to-agent message delivery audit (cmux-agents)", "")
-        .replace("The new rule in `/cmux-agents` (since retired) pairs", ""),
-    );
+  const problems: string[] = [];
+  const dashboard =
+    file === "content/golems/packages/dashboard.md" ||
+    file === "content/golems/llm.md";
+  // Preserve the two historical heading anchors. Each note belongs in its own entry.
+  if (file === "content/golems/journey.md") {
+    for (const entry of source.split(/^#{1,3} /m)) {
+      const [heading, ...body] = entry.split("\n");
+      for (const name of ["presentation-builder", "cmux-agents"]) {
+        if (
+          heading.endsWith(name + ")") &&
+          !body.join("\n").includes("`/" + name + "` (since retired)")
+        ) {
+          problems.push(file + ": missing retirement note for /" + name);
+        }
+      }
+    }
   }
-  source = source.replaceAll("(cmux-agents)", "(/cmux-agents)");
   // The showcase filters these candidates through the manifest before render.
   // golems-stats.test.ts checks every resulting card.
   if (file.endsWith("/SkillsShowcase.tsx")) {
     source = source.replace(/const CURATED_SKILLS:[\s\S]*?\n};/, "");
   }
-  const problems: string[] = [];
   const plain = source.replace(/\*\*|<\/?(?:span|strong|b)\b[^>]*>/gi, "");
-  // Dated history keeps its numbers in both copies. Still check every command.
-  const current =
-    file === "content/golems/journey.md"
-      ? ""
-      : file === "content/golems/llm.md"
-        ? plain.replace(
-            /^# Engineering Journey$[\s\S]*?(?=^# MCP Tools Reference$)/m,
-            "",
-          )
-        : plain;
+  // Both copies keep dated counts, but What's Next is a current claim.
+  const current = [
+    "content/golems/journey.md",
+    "content/golems/llm.md",
+  ].includes(file)
+    ? plain.replace(/^# Engineering Journey$[\s\S]*?(?=^## What's Next$)/m, "")
+    : plain;
   for (const [count] of current.matchAll(
     /\b\d+\+?\s+(?:[a-z-]+\s+){0,4}skills\b/gi,
   )) {
     problems.push(file + ": " + count);
   }
+  // Limits: spelled-out, reversed, singular and split table/block counts, bare names, italic/link labels and em-dash suffixes.
   const references =
-    /(?:(?<![\w/])\/golems\/skills\/|\bskills install )([\w-]+)|(?:^|[\s>`"'(])\/([a-z0-9][\w-]*)(?=$|[\s<`"',;!?)\]]|\.(?![\w*.]))/gm;
-  for (const [, direct, slash] of plain.matchAll(references)) {
+    /(?:\bgolem-powers\/|(?:https:\/\/(?:www\.)?etanheyman\.com|(?<![\w/]))\/golems\/skills\/|\bskills install )([\w-]+)|(?:^|[\s>`"'(])\/([a-z0-9][\w-]*)(?=$|[\s<`"',;:!?)\]]|\.(?![\w*.]))/gm;
+  for (const match of plain.matchAll(references)) {
+    const [, direct, slash] = match;
     const name = direct ?? slash;
-    if (!published.has(name) && (direct || !nonSkills.has(name))) {
-      problems.push(file + ": /" + name);
-    }
+    if (published.has(name)) continue;
+    if (
+      slash &&
+      (nonSkills.has(name) ||
+        (dashboard && ["session", "content"].includes(name)))
+    )
+      continue;
+    const suffix = plain.slice(match.index + match[0].length);
+    if (/^(?:\/[\w./-]*)?`? \(since retired\)/.test(suffix)) continue;
+    problems.push(file + ": /" + name);
   }
   return problems;
 }
@@ -118,15 +119,44 @@ it("rejects invented skills, including in history files, and wrapped counts", ()
   ).toHaveLength(1);
 });
 
-it("only exempts historical counts, never unknown commands", () => {
-  const history = "16 skills and `/invented-skill`";
-  const copy =
-    "# Engineering Journey\n" + history + "\n# MCP Tools Reference\n56 skills";
-  expect(violations("content/golems/journey.md", history)).toEqual([
-    "content/golems/journey.md: /invented-skill",
-  ]);
-  expect(violations("content/golems/llm.md", copy)).toEqual([
-    "content/golems/llm.md: 56 skills",
-    "content/golems/llm.md: /invented-skill",
-  ]);
+it("checks current claims and all commands in both copies of Journey", () => {
+  const text =
+    "# Engineering Journey\n16 skills and `/invented-skill`\n## What's Next\n60+ skills";
+  for (const file of ["content/golems/journey.md", "content/golems/llm.md"]) {
+    expect(violations(file, text)).toEqual([
+      file + ": 60+ skills",
+      file + ": /invented-skill",
+    ]);
+  }
+});
+
+it("checks paths, absolute links and commands unless directly marked retired", () => {
+  for (const ref of [
+    "golem-powers/fake/",
+    "https://github.com/EtanHey/golems/tree/master/skills/golem-powers/fake",
+    "https://etanheyman.com/golems/skills/fake",
+    "/fake:",
+    "/content",
+    "/session",
+    "/fake later (since retired)",
+  ]) {
+    expect(violations("skills.md", ref)).toHaveLength(1);
+  }
+  expect(
+    violations(
+      "skills.md",
+      "`/fake` (since retired) and `golem-powers/fake/` (since retired)",
+    ),
+  ).toEqual([]);
+});
+
+it("requires the retirement note in the same Journey entry", () => {
+  const heading =
+    "### Standing-preference binding (coach + presentation-builder)";
+  const note = "`/presentation-builder` (since retired)";
+  const file = "content/golems/journey.md";
+  expect(
+    violations(file, [heading, "### Other", note].join("\n")),
+  ).toHaveLength(1);
+  expect(violations(file, [heading, note].join("\n"))).toEqual([]);
 });

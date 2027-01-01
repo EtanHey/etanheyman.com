@@ -28,8 +28,8 @@ Fully implemented pipelines:
 
 ### Text Publishing (in skills + services)
 
-- **`golem-powers/content/`** skill — draft workflow (draft > critique > refine > publish)
-- **`golem-powers/linkedin-post/`** skill — LinkedIn-specific drafting with 2026 algorithm rules
+- **`golem-powers/content/` (since retired)** skill — draft workflow (draft > critique > refine > publish)
+- **`golem-powers/linkedin-post/` (since retired)** skill — LinkedIn-specific drafting with 2026 algorithm rules
 - **Soltome client** — API client in `@golems/services`
 - **Soltome learner** — 2am scheduled task: scrapes trending posts and learns patterns
 

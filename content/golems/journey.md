@@ -414,7 +414,7 @@ The headline pattern: every rule was paired with binary or qualitative evidence 
 
 ### Standing-preference binding (coach + presentation-builder)
 
-A 2-hour slide-deck session produced **9 correction turns** asking for "less terms, premise-only, more visuals" on the same deck. The new rule: when a stylistic/structural ask repeats ≥2 times, treat it as STANDING for the rest of the session — self-prompt before every deliverable, self-check before delivery, redraft if non-compliant. Live PR-time eval: same trigger, same fixture, fresh agent. **9 correction turns → 2**, **325 → 9.2 average words per slide**, **slide 2: 377 → 17 words**. PR [#404](https://github.com/EtanHey/golems/pull/404).
+A 2-hour slide-deck session produced **9 correction turns** asking for "less terms, premise-only, more visuals" on the same deck. The new rule for `/presentation-builder` (since retired) was to treat a stylistic/structural ask repeated ≥2 times as STANDING for the rest of the session — self-prompt before every deliverable, self-check before delivery, redraft if non-compliant. Live PR-time eval: same trigger, same fixture, fresh agent. **9 correction turns → 2**, **325 → 9.2 average words per slide**, **slide 2: 377 → 17 words**. PR [#404](https://github.com/EtanHey/golems/pull/404).
 
 ### Parallel-by-default sub-agent dispatch (orc + agent-routing)
 
@@ -449,7 +449,7 @@ The 6-step PR cycle (brief → spawn → live eval → CodeRabbit → merge → 
 ## What's Next
 
 ### Active
-- Skill hardening: measured RED/GREEN remediation across 60+ skills
+- Skill hardening: measured RED/GREEN remediation across the skill library
 - Agent autonomy: overnight unattended work with checkpoint recovery
 - BrainLayer HTTP API + claude.ai connector (R32)
 - Hook visibility UX: show injected memories to users (R30)
