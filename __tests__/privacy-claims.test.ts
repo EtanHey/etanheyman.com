@@ -6,12 +6,13 @@ import { getGettingStartedData } from "@/app/(portfolio)/projects/[slug]/getting
 import { getProjectShowcaseConfig } from "@/app/(portfolio)/projects/[slug]/project-showcase-config";
 
 // AIDEV-NOTE: edge-tts is Microsoft's online voice, Wispr Flow is a cloud recognizer and BrainLayer can
-// back up to Drive. A flat "no cloud" is false for both projects unless its own sentence names the exception.
+// back up to Drive. A flat "no cloud" is false for both projects and "never leaves" holds only for
+// microphone audio, in a sentence that names the exception.
 const CLAIM =
-  /\b(?:no|zero|without)\s+(?:any\s+)?cloud\b(?! required)|\bno data\s+(?:\w+\s+)?leav|\bnothing\s+(?:\w+\s+)?leav|\beverything (?:runs|stays|is) (?:fully )?local/i;
-const EXCEPTION = /\b(?:except|unless|only if|only when)\b/i;
+  /\b(?:no|zero|without)\s+(?:any\s+)?cloud\b(?! required)|\bno data\s+(?:\w+\s+)?leav|\bnothing\s+(?:\w+\s+)?leav|\bnever leaves? (?:the|your|this) (?:machine|mac|device|computer)\b|\beverything (?:runs|stays|is) (?:fully )?local/i;
+const AUDIO_EXCEPTION = /\baudio\b.*\b(?:except|unless|only if|only when)\b/i;
 const falseClaims = (text: string) =>
-  text.split(/(?<=[.!?])\s+/).filter((s) => CLAIM.test(s) && !EXCEPTION.test(s));
+  text.split(/(?<=[.!?])\s+/).filter((s) => CLAIM.test(s) && !AUDIO_EXCEPTION.test(s));
 
 const strings = (value: unknown): string[] =>
   typeof value === "string"
@@ -59,15 +60,19 @@ describe("what leaves your machine", () => {
     expect(newest?.flatMap(falseClaims)).toEqual([]);
   });
 
-  it("finds the sentences this guard was written for, and lets a named exception through", () => {
+  it("finds the sentences this guard was written for, and lets a named audio exception through", () => {
     for (const old of [
       "Everything runs locally with zero cloud APIs.",
       "No cloud APIs, no data leaving your machine.",
       "No Docker, no database servers, no cloud accounts.",
       "Processing runs locally — no data leaves your machine.",
       "Zero cloud dependency.",
+      "Your data never leaves your machine.",
+      "Recordings never leave the device.",
+      "No data leaves your machine unless you set a Wispr Flow key.",
     ])
       expect(falseClaims(old)).toEqual([old]);
-    expect(falseClaims("No data leaves your machine unless you set a Wispr Flow key.")).toEqual([]);
+    for (const verb of ["stays on", "never leaves"])
+      expect(falseClaims(`Your audio ${verb} your machine unless you set a Wispr Flow key.`)).toEqual([]);
   });
 });
