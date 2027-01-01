@@ -129,7 +129,10 @@ function useImageDecode(
   const imageRef = useRef<HTMLImageElement>(null);
   useEffect(() => {
     const image = imageRef.current;
-    if (!image || !source) return;
+    // AIDEV-NOTE: decode catches failures that happened before React attached
+    // onError. A pending lazy image can reject decode before it loads, so
+    // leave incomplete images to their onError handler.
+    if (!image || !source || !image.complete) return;
     let active = true;
     image.decode().catch(() => {
       if (active) onFailure(source);
