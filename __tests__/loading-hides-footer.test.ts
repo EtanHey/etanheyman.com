@@ -2,15 +2,21 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import AccessibilityLoading from "../app/(portfolio)/accessibility/loading";
+import PrivacyLoading from "../app/(portfolio)/privacy/loading";
+import TermsLoading from "../app/(portfolio)/terms/loading";
 import AboutLoading from "../app/(portfolio)/about/loading";
 import ContactLoading from "../app/(portfolio)/contact/loading";
-import Loading from "../app/(portfolio)/loading";
+import Loading from "../app/(portfolio)/(pages)/loading";
 
 // The mark and the class only work as a pair. e2e/loading-footer.spec.ts checks
 // in a browser that the footer really stays away and never jumps.
 describe("portfolio loading screens", () => {
   it.each([
     ["shared", Loading],
+    ["accessibility", AccessibilityLoading],
+    ["privacy", PrivacyLoading],
+    ["terms", TermsLoading],
     ["about", AboutLoading],
     ["contact", ContactLoading],
   ])("%s carries the mark that hides the footer", (_name, Screen) => {
