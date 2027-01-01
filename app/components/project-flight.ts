@@ -211,12 +211,14 @@ export function animateProject(
     const fades: Animation[] = [];
     for (const surface of surfaces) {
       const opacity = getComputedStyle(surface).opacity;
+      // The card sits alongside already-visible neighbours on the first paint.
+      const delay = surface === target.anchor ? 0 : startFade;
       const fade = surface.animate(
         reverse
           ? [
               { opacity },
-              { opacity, offset: 1 - startFade - span },
-              { opacity: 0, offset: 1 - startFade },
+              { opacity, offset: 1 - delay - span },
+              { opacity: 0, offset: 1 - delay },
               { opacity: 0 },
             ]
           : [
