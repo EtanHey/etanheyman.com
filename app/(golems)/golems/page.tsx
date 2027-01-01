@@ -937,9 +937,10 @@ function BuilderProfile() {
           </div>
 
           <p className="mb-4 text-sm leading-relaxed text-[#a09080]">
-            Designed the architecture and built 3 MCP servers, 60 AI-agnostic
-            skills, and an agent orchestration layer. BrainLayer indexes 313K+
-            chunks across 8,790 KG entities. Orchestrated parallel AI agents for
+            Designed the architecture and built 3 MCP servers,{" "}
+            {skillsManifest.skillCount} AI-agnostic skills, and an agent
+            orchestration layer. BrainLayer indexes 313K+ chunks across 8,790 KG
+            entities. Orchestrated parallel AI agents for
             implementation. Every component is open-source, tested (2,900+
             tests), and documented.
           </p>

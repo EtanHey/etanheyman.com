@@ -233,7 +233,7 @@
   <!-- Stats bar -->
   <g opacity="0.5">
     <text x="250" y="400" text-anchor="middle" font-family="monospace" font-size="9" fill="#e59500">6 golems</text>
-    <text x="380" y="400" text-anchor="middle" font-family="monospace" font-size="9" fill="#e59500">46 skills</text>
+    <text x="380" y="400" text-anchor="middle" font-family="monospace" font-size="9" fill="#e59500">Reusable skills</text>
     <text x="510" y="400" text-anchor="middle" font-family="monospace" font-size="9" fill="#22d3ee">8 MCP servers</text>
     <text x="660" y="400" text-anchor="middle" font-family="monospace" font-size="9" fill="#f472b6">224K+ chunks</text>
   </g>

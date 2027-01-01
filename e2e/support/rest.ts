@@ -55,6 +55,11 @@ export function createFixtureServer(journey: ProjectJourneyStepDB[] = []) {
       res.end(JSON.stringify(steps));
       return;
     }
+    // One slug stands in for a database that cannot answer.
+    if (url.searchParams.get("slug") === "eq.e2e-unavailable") {
+      res.writeHead(500).end(JSON.stringify({ message: "Unavailable" }));
+      return;
+    }
     let data = [...rows];
     for (const key of ["id", "slug"] as const) {
       const filter = url.searchParams.get(key);
