@@ -55,7 +55,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       description:
         "Run a local LLM to add 10-field metadata to every chunk: summary, tags, importance, intent, and more. Requires Ollama with GLM-4.7-Flash or an MLX-compatible model.",
       command: "brainlayer enrich",
-      note: "This is optional but dramatically improves search quality. Processing runs locally — no data leaves your machine.",
+      note: "Enrichment is retired in current versions. Indexing and search run on your Mac without it. Backups, once installed, go to your own Google Drive.",
     },
     {
       step: 6,
