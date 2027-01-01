@@ -1,7 +1,17 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Page not found | Etan Heyman",
+  alternates: { canonical: null },
+};
+
+const action =
+  "flex items-center justify-center rounded-[80px] border-2 px-10 py-3 text-lg whitespace-nowrap transition-[transform,background-color] duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white active:scale-[0.97]";
+
 const NotFound = () => {
   return (
-    <main className="flex h-full w-full grow items-center justify-center">
-      <h1 className="sr-only">Page Not Found</h1>
+    <main className="relative z-10 flex h-full w-full grow flex-col items-center justify-center px-4.5 py-10 text-center">
       <svg
         width="354"
         height="290"
@@ -10,6 +20,7 @@ const NotFound = () => {
         xmlns="http://www.w3.org/2000/svg"
         aria-labelledby="not-found-title not-found-desc"
         role="img"
+        className="h-auto max-w-full"
       >
         <title id="not-found-title">404 Error</title>
         <desc id="not-found-desc">
@@ -828,6 +839,27 @@ const NotFound = () => {
           </linearGradient>
         </defs>
       </svg>
+      <h1 className="mt-6 text-[26px] leading-tight font-bold md:text-[40px]">
+        Page not found
+      </h1>
+      <p className="mt-2 max-w-[440px] text-sm leading-relaxed text-balance text-blue-50 md:text-lg">
+        There is nothing at this address. Check it for a typo, or carry on from
+        here.
+      </p>
+      <div className="mt-7 flex w-full max-w-[354px] flex-col gap-3 sm:w-auto sm:max-w-none sm:flex-row sm:gap-4">
+        <Link
+          href="/"
+          className={`${action} border-blue-500 bg-blue-500 text-white hover:border-blue-600 hover:bg-blue-600`}
+        >
+          Home
+        </Link>
+        <Link
+          href="/projects"
+          className={`${action} border-blue-300 text-blue-300 hover:bg-blue-300/10`}
+        >
+          All projects
+        </Link>
+      </div>
     </main>
   );
 };
