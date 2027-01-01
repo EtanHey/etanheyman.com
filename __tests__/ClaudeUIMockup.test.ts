@@ -12,7 +12,7 @@ describe("ClaudeUIMockup", () => {
     );
     expect(rows).toHaveLength(2);
     expect(rows![0]).toContain("#2  RLS");
-    expect(rows![1]).toContain("configuring");
+    expect(rows![1]).toContain("Project: golems");
   });
 
   it("renders the whole exchange and links both code samples to source lines before hydration", () => {
