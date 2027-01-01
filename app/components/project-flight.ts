@@ -50,13 +50,6 @@ export function measureProject(panel: HTMLElement) {
     anchor,
     picture: picture && { node: picture, box: picture.getBoundingClientRect() },
     logo,
-    tile:
-      !anchor && image?.parentElement
-        ? {
-            node: image.parentElement,
-            box: image.parentElement.getBoundingClientRect(),
-          }
-        : undefined,
     baseline,
     viewport: innerWidth,
     scroll: scrollY,
@@ -266,32 +259,6 @@ export function animateProject(
 
   try {
     if (card.logo && hero.logo) {
-      // The hero unmounts before Back paints. Keep its tile at the source
-      // behind both travelling elements while the mark lifts away.
-      if (back && hero.tile) {
-        const { node, box } = hero.tile;
-        const tile = node.cloneNode(true) as HTMLElement;
-        tile.querySelector("[data-project-logo]")?.remove();
-        Object.assign(tile.style, {
-          position: "absolute",
-          zIndex: "auto",
-          left: box.x + "px",
-          top: box.y + "px",
-          width: box.width + "px",
-          height: box.height + "px",
-        });
-        layer.append(tile);
-        animate(tile, [
-          { transform: "scale(0.25)" },
-          { transform: "scale(1)" },
-        ]);
-        const span = phone ? 40 / 160 : 50 / 210;
-        animate(
-          tile,
-          [{ opacity: 0 }, { opacity: 0, offset: 1 - span }, { opacity: 1 }],
-          "linear",
-        );
-      }
       const mark = document.createElement("img");
       mark.alt = "";
       mark.src = card.logo.node.currentSrc || card.logo.node.src;
