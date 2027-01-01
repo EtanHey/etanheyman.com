@@ -56,7 +56,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 5,
       title: "Run your first search",
       description:
-        "Ask in plain words. Each result shows its text, its project, its score and an ID you can open.",
+        "Ask in plain words. Each result shows its text, its project and an ID you can open.",
       command: 'brainlayer search "how did I implement auth"',
     },
     {
@@ -149,7 +149,7 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
       step: 2,
       title: "Configure MCP",
       description:
-        "Add cmuxlayer to your Claude Code MCP configuration (~/.claude/settings.json). The server offers its tools automatically.",
+        "Add cmuxlayer to ~/.claude.json, the Claude Code config. The server offers its tools automatically.",
       command: `{
   "mcpServers": {
     "cmux": {
@@ -214,7 +214,8 @@ const gettingStartedData: Record<string, GettingStartedStep[]> = {
     {
       step: 4,
       title: "Configure MCP",
-      description: "Add the WhatsApp MCP server to Claude Code (~/.claude/settings.json) or Cursor.",
+      description:
+        "Add the WhatsApp MCP server to ~/.claude.json, the Claude Code config, or to Cursor.",
       command: `{
   "mcpServers": {
     "whatsapp": {

@@ -119,6 +119,22 @@ describe("hand-typed counts on the project pages", () => {
   });
 });
 
+// Claude Code loads MCP servers from ~/.claude.json (user) or a repository's .mcp.json, under `mcpServers`.
+// https://code.claude.com/docs/en/mcp#configuration-scopes
+const misplacedServers = (json: unknown, path: string[] = []): string[] => {
+  if (!(json instanceof Object) || Array.isArray(json)) return [];
+  if ("command" in json || "url" in json)
+    return path.length === 2 && path[0] === "mcpServers" ? [] : [path.join(".") || "(top level)"];
+  return Object.entries(json).flatMap(([key, value]) => misplacedServers(value, [...path, key]));
+};
+const wrongMcpFile = (text: string) => [
+  ...(text.match(/\.claude\/\.?mcp\.json/g) ?? []),
+  // settings.json is a real file for other settings, so only a mention next to MCP counts.
+  ...[...text.matchAll(/\.claude\/settings(?:\.local)?\.json/g)]
+    .filter(({ index }) => /\bMCP\b|mcpServers/i.test(text.slice(Math.max(0, index - 200), index + 200)))
+    .map(([file]) => file),
+];
+
 describe("JSON a visitor copies", () => {
   const SLUGS = ["brainlayer", "voicelayer", "cmuxlayer", "whatsapp-mcp", "golems"];
   const snippets = SLUGS.flatMap((slug) => [
@@ -148,13 +164,31 @@ describe("JSON a visitor copies", () => {
     expect(() => JSON.parse(code)).not.toThrow();
   });
 
+  it.each(snippets)("%s puts its servers under mcpServers", (_where, code) => {
+    expect(misplacedServers(JSON.parse(code))).toEqual([]);
+  });
+
   it.each(files("content/golems", /\.md$/))("%s puts its servers under mcpServers", (page) => {
-    const bare = [...readFileSync(page, "utf8").matchAll(/```json\n([\s\S]*?)```/g)]
-      .map(([, code]) => JSON.parse(code) as Record<string, unknown>)
-      .flatMap((json) =>
-        Object.entries(json).filter(([, value]) => value instanceof Object && "command" in value),
-      )
-      .map(([name]) => name);
-    expect(bare).toEqual([]);
+    const examples = [...readFileSync(page, "utf8").matchAll(/```json\n([\s\S]*?)```/g)];
+    expect(examples.flatMap(([, code]) => misplacedServers(JSON.parse(code)))).toEqual([]);
+  });
+
+  it("finds a renamed and a missing wrapper", () => {
+    const server = { brainlayer: { command: "bridge" } };
+    expect(misplacedServers({ mcpServers: server })).toEqual([]);
+    expect(misplacedServers({ servers: server })).toEqual(["servers.brainlayer"]);
+    expect(misplacedServers(server)).toEqual(["brainlayer"]);
+    expect(misplacedServers(server.brainlayer)).toEqual(["(top level)"]);
+  });
+
+  it.each(PAGES)("%s sends MCP servers to no wrong file", (page) => {
+    expect(wrongMcpFile(readFileSync(page, "utf8"))).toEqual([]);
+  });
+
+  it("knows the wrong files from the right ones", () => {
+    expect(wrongMcpFile("Add cmuxlayer to your MCP configuration (~/.claude/settings.json).")).not.toEqual([]);
+    expect(wrongMcpFile("Other servers are configured globally in `~/.claude/.mcp.json`.")).not.toEqual([]);
+    expect(wrongMcpFile("MCP servers go in ~/.claude.json, or in the repository's .mcp.json.")).toEqual([]);
+    expect(wrongMcpFile("Permission rules live in ~/.claude/settings.json.")).toEqual([]);
   });
 });

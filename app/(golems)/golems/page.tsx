@@ -599,11 +599,11 @@ function HomepageHero() {
 
           <p className="m-0 text-center text-[0.72rem] text-[#b0a89c]">
             Or install individually:{" "}
-            <code className="text-[#e59500]">brew install etanhey/layers/brainlayer</code>
-            {" \u00B7 "}
-            <code className="text-[#2dd4a8]">npm i voicelayer-mcp</code>
-            {" \u00B7 "}
-            <code className="text-[#6ab0f3]">npm i cmuxlayer</code>
+            <code className="block whitespace-nowrap sm:inline text-[#e59500]">brew install etanhey/layers/brainlayer</code>
+            <span className="hidden sm:inline">{" \u00B7 "}</span>
+            <code className="block whitespace-nowrap sm:inline text-[#2dd4a8]">npm i voicelayer-mcp</code>
+            <span className="hidden sm:inline">{" \u00B7 "}</span>
+            <code className="block whitespace-nowrap sm:inline text-[#6ab0f3]">npm i cmuxlayer</code>
           </p>
 
           <div className="flex flex-wrap justify-center gap-3">

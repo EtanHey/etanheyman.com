@@ -2857,7 +2857,7 @@ The daemon MCPs (brainlayer, voicelayer, cmuxlayer) keep running in the backgrou
 }
 ```
 
-Additional MCP servers (supabase, exa, context7, whatsapp-mcp) are configured globally in `~/.claude/.mcp.json`.
+Additional MCP servers (supabase, exa, context7, whatsapp-mcp) are configured globally in `~/.claude.json`.
 
 Then in Claude Code: `/tools` or use `@brainlayer` in any prompt.
 
