@@ -19,6 +19,8 @@ export interface ProjectFeature {
 export interface InstallTab {
   label: string;
   command: string;
+  // A line under the code, for what must not be in the copied text.
+  note?: string;
   highlightedHtml?: string;
 }
 
@@ -43,7 +45,7 @@ export interface ProjectShowcaseConfig {
     link: { text: string; href: string };
     afterLink: string;
   };
-  stats: ProjectStat[];
+  stats?: ProjectStat[];
   features: ProjectFeature[];
   installTabs: InstallTab[];
   architectureFlow?: ArchitectureNode[];
@@ -52,46 +54,46 @@ export interface ProjectShowcaseConfig {
 const configs: Record<string, ProjectShowcaseConfig> = {
   brainlayer: {
     accent: { color: "#6366F1", colorRgb: "99, 102, 241" },
-    tagline: "pip install brainlayer",
+    tagline: "brew install etanhey/layers/brainlayer",
     isMiniSite: true,
-    stats: [
-      { value: 284, suffix: "K+", label: "Indexed chunks" },
-      { value: 12, label: "MCP tools" },
-      { value: 1415, label: "Tests passing" },
-      { value: 119, label: "KG entities" },
-    ],
     features: [
       {
         iconName: "Search",
         title: "Hybrid Search",
         description:
-          "Semantic vectors (bge-large-en-v1.5) + FTS5 keyword search, fused with Reciprocal Rank Fusion. Content-hash dedup with UNIQUE index eliminates duplicates at ingest.",
+          "Search runs by meaning (bge-large-en-v1.5 vectors) and by keyword (SQLite FTS5), and weighted Reciprocal Rank Fusion merges the two lists. When there is no vector for the query, it uses keywords alone.",
       },
       {
         iconName: "Cpu",
         title: "BrainBar Daemon",
         description:
-          "Native macOS Swift daemon (209KB) providing MCP over Unix socket. Real-time indexing hooks capture prompt/response pairs as they happen. Always-on recall without starting a separate server.",
+          "A native Swift app for macOS that serves BrainLayer to your agents over a Unix socket. launchd keeps it running, so agents can search without starting a server each time.",
       },
       {
         iconName: "Database",
-        title: "12 MCP Tools",
+        title: "MCP Tools",
         description:
-          "3 core (search, store, recall) + 9 knowledge graph (digest, entity, update, expand, tags, subscribe, unsubscribe, stats, crossref). Consolidated from 14. Old names still work via aliases.",
+          "A session starts with a small core: search, store, recall and expand. When an agent needs more, expand_palette adds the rest, such as people, tags and digest.",
       },
       {
         iconName: "Brain",
-        title: "3-Mode Enrichment",
+        title: "Local Knowledge Graph",
         description:
-          "Unified brain_digest with 3 modes: full content ingestion, faceted tag generation via Gemini 2.5 Flash, and tiered selectivity (T0-T3 classifier). 284K+ chunks enriched with structured metadata.",
+          "brain_digest stores a long text and links it to the people and projects the graph already knows. brain_entity looks one up, with its relations and the notes behind them.",
       },
     ],
     installTabs: [
-      { label: "pip", command: "pip install brainlayer" },
+      {
+        label: "Homebrew",
+        command:
+          "brew install etanhey/layers/brainlayer\nbrainlayer setup\nbrainlayer bootstrap-db\nbrainlayer index\nbrew install --cask etanhey/layers/brainbar\nbrainlayer brainbar activate",
+        note: "No Claude Code sessions on this Mac yet? Leave out brainlayer index: without their folder it stops with an error.",
+      },
       {
         label: "MCP Config",
         command:
-          '{\n  "mcpServers": {\n    "brainlayer": {\n      "command": "brainlayer-mcp"\n    }\n  }\n}',
+          '{\n  "mcpServers": {\n    "brainlayer": {\n      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"\n    }\n  }\n}',
+        note: "Goes in ~/.claude.json. On an Intel Mac the path starts with /usr/local instead of /opt/homebrew.",
       },
       {
         label: "First search",
@@ -102,12 +104,12 @@ const configs: Record<string, ProjectShowcaseConfig> = {
       {
         icon: "MessageSquare",
         title: "Conversation",
-        subtitle: "CC sessions → JSONL",
+        subtitle: "Agent sessions, JSONL",
       },
-      { icon: "FileText", title: "Indexing", subtitle: "Chunk + deduplicate" },
+      { icon: "FileText", title: "Indexing", subtitle: "Classify + chunk" },
       { icon: "Binary", title: "Embedding", subtitle: "bge-large 1024-dim" },
       { icon: "Search", title: "Hybrid Search", subtitle: "Vec + FTS5 + RRF" },
-      { icon: "Wrench", title: "BrainBar", subtitle: "12 tools, Unix socket" },
+      { icon: "Wrench", title: "BrainBar", subtitle: "MCP over Unix socket" },
     ],
   },
 
@@ -115,18 +117,12 @@ const configs: Record<string, ProjectShowcaseConfig> = {
     accent: { color: "#38BDF8", colorRgb: "56, 189, 248" },
     tagline: "brew install etanhey/layers/voicebar",
     isMiniSite: true,
-    stats: [
-      { value: 2, label: "MCP tools" },
-      { value: 2, label: "STT backends" },
-      { value: 300, suffix: "ms", prefix: "~", label: "STT latency" },
-      { value: 300, suffix: "+", label: "Tests passing" },
-    ],
     features: [
       {
         iconName: "Mic",
         title: "Bi-directional TTS + STT",
         description:
-          "voice_speak and voice_ask cover the full range: fire-and-forget TTS to interactive Q&A, with automatic mode detection. The VoiceBar notch app drives both directions from a menu-bar surface.",
+          "voice_speak and voice_ask cover the full range: short spoken updates to spoken questions, and voice_speak picks its mode from the text. The VoiceBar notch app drives both directions from a menu-bar surface.",
       },
       {
         iconName: "Sparkles",
@@ -138,26 +134,26 @@ const configs: Record<string, ProjectShowcaseConfig> = {
         iconName: "Radio",
         title: "Local STT",
         description:
-          "whisper.cpp and Wispr Flow backends at ~300ms. whisper.cpp runs on your machine; audio goes to Wispr Flow's cloud only if you set its key.",
+          "whisper.cpp runs on your machine and takes about 200 to 400 ms on Apple Silicon. Audio goes to Wispr Flow's cloud only if you set its key.",
       },
       {
         iconName: "Zap",
-        title: "MCP Daemon + LaunchAgent",
+        title: "One Shared Daemon",
         description:
-          "Singleton voice service via socat with dual-protocol support (NDJSON + MCP Content-Length). Auto-starts via macOS LaunchAgent. Always available, zero manual setup after install.",
+          "One voice daemon serves every session, so each one only opens a small connection to it. VoiceBar starts it and keeps it running, so it can use the app's microphone permission.",
       },
       {
         iconName: "Volume2",
         title: "Edge-TTS + Smart Chunking",
         description:
-          "Neural-quality TTS with word-boundary text splitting for long messages. Auto-chunks at sentence boundaries to avoid truncation. Free, multiple voices, online: the spoken text goes to Microsoft.",
+          "Microsoft's neural voices, free. Long texts are split at the end of a sentence where possible, so nothing is cut off. This voice is online: the spoken text goes to Microsoft.",
       },
     ],
     installTabs: [
       {
         label: "Homebrew",
         command:
-          "brew tap etanhey/layers\nbrew install etanhey/layers/voicelayer\nbrew install --cask etanhey/layers/voicebar",
+          "brew tap etanhey/layers\nbrew trust etanhey/layers\nbrew install etanhey/layers/voicelayer\nbrew install --cask etanhey/layers/voicebar\nvoicelayer setup",
       },
       {
         label: "MCP Config",
@@ -167,11 +163,11 @@ const configs: Record<string, ProjectShowcaseConfig> = {
     ],
     architectureFlow: [
       { icon: "Mic", title: "Speech", subtitle: "User voice input" },
-      { icon: "Radio", title: "STT", subtitle: "whisper.cpp ~300ms" },
+      { icon: "Radio", title: "STT", subtitle: "whisper.cpp, local" },
       {
         icon: "Bot",
         title: "Voice Tools",
-        subtitle: "2 tools, auto detection",
+        subtitle: "Speak, ask, results",
       },
       { icon: "Lock", title: "Session Mgr", subtitle: "Lockfile mutex" },
       { icon: "Volume2", title: "TTS Output", subtitle: "edge-tts neural" },
@@ -188,17 +184,15 @@ const configs: Record<string, ProjectShowcaseConfig> = {
       afterLink: ", which now covers most of what it did.",
     },
     stats: [
-      { value: 21, label: "MCP tools" },
       { value: 5, label: "Supported CLIs" },
-      { value: 278, label: "Test assertions" },
       { value: 3, label: "API layers" },
     ],
     features: [
       {
         iconName: "Terminal",
-        title: "21 MCP Tools, 3 Layers",
+        title: "MCP Tools in Layers",
         description:
-          "11 core surface tools (split, read, send, send_key, notify, rename), 8 agent lifecycle tools (spawn_agent, stop_agent, send_to_agent, wait_for), and 2 V2 facade tools (interact + kill).",
+          "Terminal panes (split, read, send, send_key, notify, rename), agent lifecycle (spawn_agent, stop_agent, send_to_agent, wait_for), and a short V2 facade (interact and kill).",
       },
       {
         iconName: "Bot",
@@ -237,7 +231,7 @@ const configs: Record<string, ProjectShowcaseConfig> = {
         title: "CLI Command",
         subtitle: "spawn / interact / kill",
       },
-      { icon: "Wrench", title: "MCP Server", subtitle: "21 typed tools" },
+      { icon: "Wrench", title: "MCP Server", subtitle: "Typed tools" },
       { icon: "Monitor", title: "cmux Socket", subtitle: "Terminal control" },
       {
         icon: "Bot",
@@ -257,10 +251,8 @@ const configs: Record<string, ProjectShowcaseConfig> = {
     tagline: "Fork of lharries/whatsapp-mcp",
     isMiniSite: true,
     stats: [
-      { value: 12, label: "MCP tools" },
       { value: 2, label: "Bridge support" },
       { value: 3, label: "Unicode search fixes" },
-      { value: 5.4, suffix: "K", label: "Upstream stars" },
     ],
     features: [
       {
@@ -283,9 +275,9 @@ const configs: Record<string, ProjectShowcaseConfig> = {
       },
       {
         iconName: "MessageSquare",
-        title: "12 MCP Tools",
+        title: "MCP Tools",
         description:
-          "9 read tools (search contacts, list messages, get chat, download media) + 3 write tools (send message, send file, send audio with auto Opus conversion).",
+          "Read: search contacts, list messages, get a chat, download media. Write: send a message, a file, or audio with automatic Opus conversion.",
       },
     ],
     installTabs: [
@@ -311,7 +303,7 @@ const configs: Record<string, ProjectShowcaseConfig> = {
       {
         icon: "Wrench",
         title: "Python MCP",
-        subtitle: "12 tools, instr() search",
+        subtitle: "instr() search",
       },
       { icon: "Bot", title: "AI Agent", subtitle: "Claude / Cursor" },
     ],

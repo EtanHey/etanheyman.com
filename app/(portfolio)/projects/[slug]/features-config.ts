@@ -24,103 +24,78 @@ const featuresData: Record<string, FeatureSection[]> = {
       title: "Hybrid Search",
       tagline: "Semantic vectors meet keyword precision",
       description:
-        "Single queries run two search strategies simultaneously. bge-large-en-v1.5 embeddings (1024 dimensions) find conceptually similar content, while FTS5 catches exact keyword matches. Reciprocal Rank Fusion merges both ranked lists — results appearing in both get boosted, giving you the best of both worlds without tuning weights.",
+        "One query runs two searches. bge-large-en-v1.5 embeddings (1024 dimensions) find text with a similar meaning, and FTS5 finds the exact words. Weighted Reciprocal Rank Fusion merges the two ranked lists, so a result found by both moves up.",
       codeExample: {
         language: "python",
-        code: `results = brainlayer.search(
+        code: `# In the terminal:
+# brainlayer search "authentication middleware"
+
+# From an agent, over MCP:
+brain_search(
     query="authentication middleware",
     project="golems",
-    intent="implementing",
-    importance_min=5,
-    n_results=10
-)
-# Returns: score, content, summary, tags,
-#          importance, intent, primary_symbols`,
-        caption: "Search with filters — project, intent, importance threshold",
-      },
-    },
-    {
-      iconName: "Cpu",
-      title: "Faceted Enrichment v2",
-      tagline: "Topic-specific tags via Gemini 2.5 Flash",
-      description:
-        "Three enrichment backends (Groq, MLX, Ollama) analyze every chunk and generate structured metadata. Enrichment v2 uses a faceted tag schema: topic tags (brainlayer-search-quality, cmux-terminal-orchestration), activity tags (act:debugging, act:implementing), domain tags (dom:python, dom:sql), and confidence scores. 98% valid JSON in 100-chunk pilot with 204 unique topic tags generated.",
-      codeExample: {
-        language: "json",
-        code: `{
-  "summary": "Debugging Telegram bot message drops",
-  "tags": ["telegram", "debugging", "performance"],
-  "importance": 8,
-  "intent": "debugging",
-  "primary_symbols": ["TelegramBot", "handleMessage"],
-  "resolved_query": "Why does the bot drop messages?",
-  "epistemic_level": "substantiated",
-  "debt_impact": "resolution"
-}`,
-        caption: "Enrichment output per chunk — 10 structured fields",
+    num_results=10,
+)`,
+        caption: "The same search from the terminal and from an agent",
       },
     },
     {
       iconName: "Wrench",
-      title: "12 MCP Tools",
-      tagline:
-        "Powerful memory layer with 12 intelligent tools that understand what you need",
+      title: "MCP Tools",
+      tagline: "A small core first, the rest on request",
       description:
-        "From 14 specialized tools to 12 that cover every use case. 3 core memory tools (brain_search, brain_store, brain_recall) plus 9 knowledge graph and lifecycle tools (brain_digest, brain_entity, brain_update, brain_expand, brain_tags, brain_subscribe, brain_unsubscribe, brain_stats, brain_crossref). Backward-compat aliases keep existing workflows intact.",
+        "A session starts with a short list of tools: search, store, recall and expand. That keeps the start of a session light. When an agent needs more, it calls expand_palette and the other tools appear on the same connection.",
       highlights: [
-        "brain_search — hybrid query, 7 filter dimensions, understands intent",
-        "brain_store — persist decisions, learnings, with entity linking",
-        "brain_recall — file and topic history across sessions",
-        "brain_digest — 3-mode ingestion: full content, faceted tags, tiered selectivity",
-        "brain_entity — knowledge graph lookup with evidence",
-        "brain_update — update, archive, or merge memories",
-        "brain_expand — drill into search results with surrounding context",
-        "brain_tags — discover, search, and suggest tags across knowledge base",
-        "brain_subscribe / brain_unsubscribe — pubsub for real-time memory updates",
-        "brain_stats — database statistics and health metrics",
+        "brain_search: search by meaning and by keyword, with filters",
+        "brain_store: save a decision or a lesson for later sessions",
+        "brain_recall: session context and database statistics",
+        "brain_expand: read what was said around a search result",
+        "brain_digest: store a long text and link the names it knows",
+        "brain_entity / brain_get_person: look up a project or a person",
+        "brain_tags: find the tags in use",
+        "brain_update / brain_archive / brain_supersede: keep notes current",
+        "brain_subscribe / brain_unsubscribe: hear about new notes",
       ],
     },
     {
       iconName: "Cpu",
       title: "BrainBar Daemon",
-      tagline: "Native macOS daemon for always-on recall",
+      tagline: "The native macOS app that serves your agents",
       description:
-        "A 209KB Swift binary providing MCP over Unix socket. BrainBar runs as a macOS LaunchAgent, handling all MCP connections through a high-performance native bridge. Real-time indexing hooks capture prompt/response pairs as they happen — every conversation is indexed without manual intervention. Dual-protocol support (NDJSON + MCP Content-Length) ensures compatibility with all Claude Code transports.",
+        "BrainBar is a native Swift app that serves BrainLayer over a Unix socket. launchd keeps it running. Agents connect through a small bridge that reconnects by itself when BrainBar restarts. New sessions are picked up by separate background jobs.",
       highlights: [
-        "209KB native Swift binary — minimal footprint",
-        "Unix socket MCP — no HTTP overhead",
-        "Real-time indexing hooks — per-message capture",
-        "LaunchAgent auto-start — always available",
-        "Dual-protocol — NDJSON + MCP Content-Length",
+        "Native Swift, with an optional menu bar window",
+        "MCP over a Unix socket",
+        "launchd starts it and keeps it running",
+        "A reconnecting bridge for your MCP clients",
       ],
     },
     {
       iconName: "Brain",
       title: "Knowledge Graph",
-      tagline: "Entities, relations, and person lookup across your codebase",
+      tagline: "People, projects and how they connect",
       description:
-        "BrainLayer builds a knowledge graph from your conversations. Bilingual entity extraction (English + Hebrew) with 3 strategies: GLiNER model, regex patterns, and seed entity matching. 119 entities across people, projects, and technologies, connected by typed relations. Person lookup returns entity profiles with scoped memories in a single call. Sentiment analysis per chunk adds emotional context to your development history.",
+        "BrainLayer keeps a local graph of people, projects and technologies, joined by typed relations. Look up an entity and you get its relations and the notes that mention it. Look up a person and you get their profile with their memories. brain_digest links new text to the entities the graph already knows.",
       highlights: [
-        "Entity extraction — bilingual NER with 3 strategies",
-        "119 entities — people, projects, technologies",
-        "Relation mapping — typed edges between entities",
-        "Person lookup — profile + memories in <500ms",
-        "Sentiment analysis — per-chunk emotional context",
+        "Entities: people, projects, technologies",
+        "Relations: typed links between entities",
+        "Person lookup: a profile with its memories",
+        "Evidence: an entity points back to its notes",
       ],
     },
     {
       iconName: "Database",
-      title: "Multi-Source Ingestion",
-      tagline: "Not just Claude Code sessions",
+      title: "Where Memories Come From",
+      tagline: "Sessions from the agents you already use",
       description:
-        "The pipeline ingests from six sources: Claude Code JSONL transcripts (primary), WhatsApp message exports, YouTube transcript downloads, Markdown docs, Desktop files, and manual entries. Each source has content-aware filtering — WhatsApp messages need only 15 characters to be indexed (short-form messaging), while general assistant text requires 50 characters. Source metadata is preserved for filtered search.",
+        "BrainLayer reads the session files your coding agents write. brainlayer index reads Claude Code history. Optional background jobs follow new sessions from Claude Code, Codex, Cursor and Antigravity. Separate commands import Codex CLI sessions and T3 threads. Agents can also save a note themselves.",
       highlights: [
-        "Claude Code sessions — JSONL transcript parsing",
-        "WhatsApp exports — short-form message indexing",
-        "YouTube transcripts — learning content",
-        "Markdown + Desktop — long-form local sources",
-        "Manual entries — quick capture memories",
-        "Source-aware filtering and thresholds",
+        "Claude Code: brainlayer index",
+        "New sessions as they are written: the watch, drain and hotlane jobs",
+        "Codex CLI: brainlayer ingest-codex",
+        "T3 threads: brainlayer ingest-t3",
+        "YouTube transcripts: a script in the source checkout",
+        "Notes by hand: brain_store and brain_digest",
       ],
     },
     {
@@ -128,12 +103,11 @@ const featuresData: Record<string, FeatureSection[]> = {
       title: "Obsidian Export",
       tagline: "Your memories as a navigable vault",
       description:
-        "Export your entire memory database as an Obsidian-compatible markdown vault. Each session becomes a note with metadata frontmatter, linked to related sessions and referenced files. Tags from enrichment become Obsidian tags. The result is a browsable knowledge graph of your development history.",
+        "Export your sessions as an Obsidian vault. Each session becomes a markdown note with frontmatter, linked to the files, pull requests and plans it touched.",
       highlights: [
-        "Markdown notes per session with frontmatter",
-        "Cross-linked sessions and files",
-        "Enrichment tags as Obsidian tags",
-        "Browsable development knowledge graph",
+        "One markdown note per session, with frontmatter",
+        "Links to files, pull requests and plans",
+        "Run it with brainlayer export-obsidian",
       ],
     },
   ],
@@ -141,22 +115,22 @@ const featuresData: Record<string, FeatureSection[]> = {
   voicelayer: [
     {
       iconName: "Mic",
-      title: "2 Tools, Auto Mode Detection",
-      tagline: "From fire-and-forget to full conversation — automatically",
+      title: "Speak, Ask, Read Back",
+      tagline: "From a short update to a full conversation",
       description:
-        "voice_speak for text-to-speech (announcements, briefings, status updates). voice_ask for bidirectional Q&A with session booking. Auto-mode detection chooses the right interaction pattern based on context — no manual mode switching.",
+        "voice_speak says something aloud, or logs a silent note, and returns at once. voice_ask speaks a question, records your answer and sends the text back to the agent. voice_ask_results reads earlier answers again. voice_speak picks its mode from the message when the agent does not name one.",
       highlights: [
-        "voice_speak — fire-and-forget TTS, rate adaptation by content length",
-        "voice_ask — full Q&A with microphone lock, STT via whisper.cpp",
-        "Auto-mode — picks announce, brief, consult, converse, or think automatically",
+        "voice_speak: announce, brief, consult, or a silent think note",
+        "voice_ask: one question, your spoken answer, back as text",
+        "voice_ask_results: earlier answers, without using the microphone",
       ],
     },
     {
       iconName: "Radio",
       title: "Local Speech-to-Text",
-      tagline: "~300ms transcription, no cloud required",
+      tagline: "whisper.cpp on your machine by default",
       description:
-        "Recording uses sox at 16kHz mono PCM, processed in 1-second chunks with RMS energy detection. Transcription runs through whisper.cpp locally — ~200-400ms on Apple Silicon with ggml-large-v3-turbo. A cloud fallback via Wispr Flow WebSocket API handles cases where local setup isn't available. Backend selection is automatic based on what's installed.",
+        "Your answer is recorded at 16kHz, and Silero VAD notices when you stop talking. whisper.cpp then transcribes it on your machine, in about 200 to 400 ms on Apple Silicon. Wispr Flow's cloud is used only if you set its key (QA_VOICE_WISPR_KEY): when you choose it, or when no local Whisper is found.",
       codeExample: {
         language: "json",
         code: `{
@@ -168,7 +142,7 @@ const featuresData: Record<string, FeatureSection[]> = {
   }
 }`,
         caption:
-          "Each session connects to the singleton daemon via a socat shim. STT backend auto-detects; tune with QA_VOICE_* env on the daemon host.",
+          "Each session connects to the shared daemon through socat. Choose a recognizer with QA_VOICE_STT_BACKEND on the daemon host.",
       },
     },
     {
@@ -176,7 +150,7 @@ const featuresData: Record<string, FeatureSection[]> = {
       title: "Session Booking",
       tagline: "One microphone, no conflicts",
       description:
-        "Only one Claude session can use the microphone at a time. A lockfile at /tmp/voicelayer-session.lock stores the owning PID, session ID, and start timestamp. Lock creation uses atomic wx write flags to prevent race conditions. Dead process detection uses signal-zero — if the owning PID no longer exists, the stale lock is automatically cleaned up.",
+        "Only one session can use the microphone at a time. A lock file stores the owner's process ID, session ID and start time. It is created in one atomic step, so two sessions cannot take it together. If the owner has died, the next session clears the lock.",
       codeExample: {
         language: "typescript",
         code: `// Other sessions see:
@@ -184,40 +158,39 @@ const featuresData: Record<string, FeatureSection[]> = {
   isError: true,
   content: [{
     type: "text",
-    text: "Line is busy — session abc123 " +
-          "(PID 4821) since 14:30:00. " +
-          "Fall back to text input."
+    text: "Line is busy — voice booked by " +
+          "session abc123 (PID 4821) " +
+          "since 2026-12-30T14:30:00.000Z"
   }]
 }`,
-        caption: '"Line busy" response with owner details',
+        caption: '"Line is busy" answer with the owner details',
       },
     },
     {
       iconName: "Volume2",
       title: "Edge-TTS + Smart Chunking",
-      tagline: "Free, high-quality speech with word-boundary splitting",
+      tagline: "Microsoft's neural voices, free and online",
       description:
-        "Microsoft Edge-TTS provides neural-quality speech synthesis at zero cost. Long messages are automatically chunked at word boundaries to prevent truncation. Speech rate auto-adjusts based on content length — shorter messages play faster, longer explanations slow down by up to 15%. Each voice mode has its own rate default.",
+        "Edge-TTS speaks with Microsoft's neural voices at no cost, and the spoken text goes to Microsoft. Long texts are split at the end of a sentence where possible, then between words, so nothing is cut off. Each mode has its own speed, and long texts are read a little slower.",
       highlights: [
-        "Neural-quality voices at $0 cost",
-        "Word-boundary text splitting for long messages",
-        "Auto rate adjustment by content length",
-        "Mode-specific rate defaults",
-        "Configurable voice selection",
+        "Neural voices, free of charge",
+        "Splits long texts at sentence ends, then between words",
+        "Long texts are read a little slower",
+        "Each mode has its own default speed",
+        "You choose the voice",
       ],
     },
     {
       iconName: "Zap",
       title: "App-owned MCP Daemon",
-      tagline: "One voice daemon, owned by VoiceBar — always on",
+      tagline: "One voice daemon, owned by VoiceBar",
       description:
-        "VoiceLayer runs as a singleton MCP daemon with dual-protocol support (NDJSON + MCP Content-Length) on a Unix socket. The daemon runs as a child of VoiceBar.app so it inherits the app's microphone permission — launchd keeps VoiceBar alive, and VoiceBar keeps the daemon alive across crashes and clean exits. Every Claude session connects through a lightweight socat shim, and session booking cleans up stale mic locks automatically.",
+        "VoiceLayer runs as one daemon on a Unix socket. VoiceBar starts it as a child process, so it can use the app's microphone permission, and starts it again if it stops. Every session connects to it through socat, a small command line tool.",
       highlights: [
-        "Singleton daemon — one process, many sessions via socat shims",
-        "Dual-protocol — NDJSON + MCP Content-Length",
-        "Owned by VoiceBar.app — inherits mic permission (TCC)",
-        "launchd -> VoiceBar.app -> child MCP daemon supervision",
-        "Session booking auto-clears stale microphone locks",
+        "One process for every session",
+        "Owned by VoiceBar.app, which holds the microphone permission",
+        "VoiceBar starts the daemon again if it stops",
+        "Session booking clears locks left by dead processes",
       ],
     },
   ],
@@ -225,7 +198,7 @@ const featuresData: Record<string, FeatureSection[]> = {
   cmuxlayer: [
     {
       iconName: "Terminal",
-      title: "11 Core Surface Tools",
+      title: "Core Surface Tools",
       tagline: "Full terminal pane control through MCP",
       description:
         "list_surfaces, new_split, send_input, send_key, read_screen, rename_tab, set_status, set_progress, close_surface, and browser_surface. These wrap the cmux CLI socket into typed, validated tools. browser_surface alone handles 8 actions: open, navigate, snapshot, click, type, eval, wait, and url.",
@@ -240,7 +213,7 @@ const featuresData: Record<string, FeatureSection[]> = {
     },
     {
       iconName: "Bot",
-      title: "8 Agent Lifecycle Tools",
+      title: "Agent Lifecycle Tools",
       tagline: "Spawn, monitor, and communicate with AI agents",
       description:
         "spawn_agent launches a Claude, Codex, Cursor, Gemini, or Kiro CLI in a new pane with automatic boot detection. The agent transitions through spawning → booting → ready → working → done states. wait_for blocks until a target state is reached. send_to_agent and read_agent_output provide structured I/O with delimiter-based output extraction.",
@@ -265,7 +238,7 @@ await wait_for({
     {
       iconName: "Zap",
       title: "V2 Interact + Kill Facade",
-      tagline: "8 agent operations consolidated into 2 tools",
+      tagline: "Everyday agent operations behind interact and kill",
       description:
         "The V2 API reduces cognitive load. interact() accepts a flat action enum (send, interrupt, model, resume, skill, usage, mcp) with optional fields per action. kill() terminates agents by single ID, array, or 'all'. If an agent isn't alive when you interact, it auto-spawns, waits for ready, then sends — zero manual lifecycle management.",
       codeExample: {
@@ -310,7 +283,7 @@ kill({ target: "all" })          // everything`,
         "Repo name sanitization — blocks shell metacharacters",
         "Random suffix on agent IDs — no collisions",
         "Mode policy — manual mode = read-only surface tools",
-        "Input validation on all 21 tools via Zod schemas",
+        "Input validation on every tool via Zod schemas",
       ],
     },
     {
@@ -389,10 +362,10 @@ WHERE instr(LOWER(chats.name), LOWER(?)) > 0
     },
     {
       iconName: "MessageSquare",
-      title: "13 MCP Tools",
+      title: "MCP Tools",
       tagline: "Full read + write access to WhatsApp",
       description:
-        "9 query tools for reading messages, searching contacts, listing chats, getting context around specific messages, and downloading media. 4 write tools for sending text messages, files (images, videos, documents), and voice messages with automatic Opus/OGG conversion via FFmpeg.",
+        "Query tools read messages, search contacts, list chats, get the context around a message, and download media. Write tools send text messages, files (images, videos, documents), and voice messages with automatic Opus/OGG conversion via FFmpeg.",
       highlights: [
         "search_contacts — Unicode-safe name + phone search",
         "list_messages — by chat, sender, date range, content",
@@ -446,7 +419,7 @@ WHERE instr(LOWER(chats.name), LOWER(?)) > 0
   "title": "Add session export",
   "criteria": [
     "Export sessions to JSON format",
-    "Include all enrichment metadata",
+    "Include all session metadata",
     "Run CodeRabbit review - must pass",
     "Commit: feat: US-001 add session export"
   ]
@@ -501,30 +474,28 @@ WHERE instr(LOWER(chats.name), LOWER(?)) > 0
       title: "MCP Server Ecosystem",
       tagline: "8 MCP servers powering every golem",
       description:
-        "Each golem declares which MCP servers it needs. BrainLayer provides 12 memory + KG tools including the new brain_digest with 3 modes and pubsub for real-time updates. VoiceLayer exposes 2 voice tools with daemon architecture. The email server handles triage with 7 tools. Plus Supabase for database, Exa for web search, Sophtron for financial data, and GLM for local inference.",
+        "Each golem declares which MCP servers it needs. BrainLayer provides memory search and a local knowledge graph. VoiceLayer speaks and listens. The email server handles triage and drafts. Plus Supabase for database, Exa for web search, Sophtron for financial data, and GLM for local inference.",
       highlights: [
-        "BrainLayer — 12 memory + KG tools, BrainBar daemon",
-        "Email — 7 triage & draft tools",
-        "VoiceLayer — 2 voice tools, MCP daemon",
-        "Supabase — SQL & DDL access",
-        "Exa — web search & code context",
-        "Sophtron — bank transaction APIs",
-        "GLM — local free-tier inference",
-        "Jobs — 3 discovery & matching tools",
+        "BrainLayer: memory + knowledge graph, BrainBar daemon",
+        "Email: triage & drafts",
+        "VoiceLayer: voice in and out, MCP daemon",
+        "Supabase: SQL & DDL access",
+        "Exa: web search & code context",
+        "Sophtron: bank transaction APIs",
+        "GLM: local free-tier inference",
+        "Jobs: discovery & matching",
       ],
     },
     {
       iconName: "Monitor",
       title: "Neural Observatory Dashboard",
-      tagline: "2D canvas knowledge graph + enrichment explorer",
+      tagline: "2D canvas knowledge graph",
       description:
-        "A Next.js dashboard with d3-force 2D canvas knowledge graph visualization, enrichment observatory for search quality analysis, and wiki synthesis panels. Entity detail panels with community clustering let you explore the knowledge graph interactively. Filter panels handle 284K+ chunks without crashing.",
+        "A Next.js dashboard with a d3-force 2D canvas knowledge graph and wiki synthesis panels. Entity detail panels with community clustering let you explore the knowledge graph interactively.",
       highlights: [
         "2D canvas KG — d3-force graph with zoom and filter",
-        "Enrichment observatory — search quality explorer",
         "Wiki synthesis — Neural Observatory Phase 1",
         "Entity detail panels — community clustering",
-        "Aggregate-first — handles 284K+ chunks efficiently",
       ],
     },
   ],

@@ -31,7 +31,7 @@ Golems is a **Bun monorepo with 13 workspace packages** — six golem packages (
 | `golems-tui` | React Ink terminal dashboard |
 | `tax-helper` | Schedule C transaction categorization (Sophtron MCP) |
 | `ralph` | Autonomous coding loop (PRD execution) |
-| `brainlayer` | Memory layer (Python, 284K+ chunks post-dedup, sqlite-vec + FTS5) |
+| `brainlayer` | Memory layer (Python, sqlite-vec + FTS5) |
 
 ## Mac = Brain, Railway = Body
 
@@ -41,7 +41,7 @@ flowchart TB
         direction LR
         T[Telegram Bot] ~~~ N[Night Shift]
         NS[Notification Server] ~~~ Z[BrainLayer]
-        RS[Render Service] ~~~ EN[Enrichment]
+        RS[Render Service]
     end
     subgraph rail["Railway (Body)"]
         direction LR
@@ -79,9 +79,8 @@ Your Mac runs these always-on services:
 | **Telegram Bot** | Receive commands, send notifications | grammy.js |
 | **Night Shift** | Scan repos for improvements, auto-commit | Claude + Ralph |
 | **Notification Server** | Queue and send Telegram messages | HTTP server |
-| **BrainLayer** | Persistent memory — 284K+ chunks, hybrid search | BrainBar (Swift daemon) + sqlite-vec |
+| **BrainLayer** | Search past sessions by meaning and by keyword | sqlite-vec + FTS5, served by BrainBar |
 | **Render Service** | Remotion video rendering microservice | Bun + Remotion |
-| **Enrichment** | Process BrainLayer chunks (faceted tags, summaries) | Gemini Flash (primary) or MLX locally |
 
 The local services have **direct compute access** — they run local GLM-4.7-Flash (via Ollama) or cloud models when needed.
 
@@ -1106,11 +1105,11 @@ The only hard dependency is `@golems/shared` for database and LLM access.
 
 ## What's the memory cost?
 
-BrainLayer uses sqlite-vec with bge-large-en-v1.5 embeddings. For 284K+ chunks, the database is approximately 1.4GB on disk. Queries run in under 2 seconds. The embedding model loads into ~1.5GB of RAM when indexing, but the MCP server uses the pre-built index (no model loaded at query time).
+BrainLayer keeps everything in one SQLite file, with bge-large-en-v1.5 embeddings in sqlite-vec. The file grows with the number of sessions you index, and most of it is embeddings. Run `brainlayer stats` to see what yours holds.
 
 ## Does it work without Railway?
 
-Yes. Golems runs in three modes:
+Yes. You can run Golems in any of these ways:
 
 | Mode | LLM | State | Best For |
 |------|-----|-------|----------|
@@ -1144,7 +1143,7 @@ Yes. RecruiterGolem includes a style adapter that matches tone and formality to 
 
 ## How many tests does Golems have?
 
-**1,179 tests** across 84 test files. The test suite covers all 11 packages and runs with `bun test` from the monorepo root.
+Every package has its own tests. Run them all with `bun test` from the monorepo root.
 
 ## What's the tech stack?
 
@@ -1653,7 +1652,7 @@ Routes emails to domain golems based on content patterns:
 - `gmail-client.ts` — OAuth2 auth, polling logic
 - `scorer.ts` — Gemini/Ollama/Haiku scoring pipeline (multi-backend)
 - `db-client.ts` — Supabase adapter with offline queue
-- `mcp-server.ts` — MCP server (7 email tools + 2 teller tools)
+- `mcp-server.ts` — MCP server (email and teller tools)
 - `types.ts` — TypeScript interfaces
 
 **Routing & Processing:**
@@ -2046,7 +2045,7 @@ Outreach status tracked:
 
 ### E5: Practice Mode
 
-7 interview simulation modes:
+Interview simulation modes:
 
 ```typescript
 const practiceMode = [
@@ -2314,7 +2313,7 @@ src/teller-golem/
 
 ## MCP Tools
 
-TellerGolem exposes two MCP tools via the `golems-email` MCP server (in `email-golem/mcp-server.ts`):
+TellerGolem exposes its MCP tools via the `golems-email` MCP server (in `email-golem/mcp-server.ts`):
 
 - **`teller_monthlyReport`** — Generate monthly spending report (by category and vendor)
 - **`teller_taxSummary`** — Generate annual tax report with IRS Schedule C breakdown
@@ -2374,7 +2373,7 @@ export SUPABASE_SERVICE_KEY=...
 
 RecruiterGolem previously ran interactive interview practice sessions via Telegram. An AI interviewer asked questions, scored responses, and tracked skill progression using an Elo rating system.
 
-## The 7 Modes
+## The Modes
 
 | Mode | What It Tests | Example Question |
 |------|--------------|-----------------|
@@ -2485,7 +2484,7 @@ Instead of building golems first, we built **BrainLayer** — a memory layer usi
 
 ### Jan 13: Architecture Crystallizes
 
-Chose monolithic Python daemon over microservices. One process, one database. BrainLayer's local database has since grown to more than 800,000 conversation chunks (805,430 as of September 2026).
+Chose monolithic Python daemon over microservices. One process, one database. BrainLayer still keeps everything in one local database.
 
 ### Jan 17: First Golem — Email Router
 
@@ -2553,7 +2552,7 @@ Ran 8 waves of async collaboration with named agent personalities. Something une
 
 ### Jan 30: Interview Practice System
 
-Discovered Cantaloupe AI's approach to interview coaching. Built 7 interview modes with Elo tracking: Leetcode, System Design, Debugging, Code Review, Behavioral-Technical, Optimization, Complexity.
+Discovered Cantaloupe AI's approach to interview coaching. Built interview practice with Elo tracking: Leetcode, System Design, Debugging, Code Review, Behavioral-Technical, Optimization, Complexity.
 
 ---
 
@@ -2637,15 +2636,15 @@ Anthropic released Agent Teams (v2.1.32+):
 
 Built the full ecosystem in a concentrated sprint:
 
-**Phase 1 — Ship What's Built:** 8 bug fixes, email routing, reply drafting, follow-up tracking, shared types, agent-runner.ts. 333 tests passing at this point.
+**Phase 1 — Ship What's Built:** 8 bug fixes, email routing, reply drafting, follow-up tracking, shared types, agent-runner.ts.
 
 **Phase 2 — Cloud Offload:** Mac = brain, Railway = body. Supabase migration (8 new tables), Dockerfile, dual-mode notification sender, state store abstraction. Cost tracking: Haiku 4.5 at $0.80/MTok input.
 
-**Phase 3 — TellerGolem:** Tax categorization by IRS Schedule C category, payment failure alerts via Telegram, monthly/annual expense reports. 29 new tests (TDD).
+**Phase 3 — TellerGolem:** Tax categorization by IRS Schedule C category, payment failure alerts via Telegram, monthly/annual expense reports. Built test-first.
 
 **Phase 4 — Tooling:** Helpers layer (rate-limited API wrappers), DeepSource static analysis, skills catalog CLI, plugin architecture, session forking, Playwright E2E scaffold.
 
-**Sprint count:** 400+ tests at the time, 35 plan items completed, 7 MCP tools. (Post-Phase 8 componentization: 1,179 tests, 4,056 assertions across 10 packages.)
+**Sprint count:** 35 plan items completed.
 
 ### Feb 7: Distribution Strategy
 
@@ -2776,17 +2775,17 @@ Everything lived in `packages/autonomous/` — a single package with all golems,
 
 Planned and executed a 9-phase componentization with a strict policy: if anything breaks or feels wrong, **stop and notify on Telegram**. No improvising through blockers.
 
-| Phase | What Happened | Tests After |
-|-------|-------------|-------------|
-| **1. Extract Shared** | Created `@golems/shared` — Supabase, LLM, email, state, notifications. 12 files moved. | 890 pass |
-| **2. Decouple** | Broke all cross-golem imports. Added `getStatus()` to every golem. Zero cross-golem business logic imports. | 890 pass |
-| **3. Thin Router** | Telegram bot from 1,957 lines to 97. Each golem gets its own Grammy Composer. | 890 pass |
-| **4. Bun Workspaces** | Created 8 package scaffolds. Moved ~80 files via `git mv`. 90 strangler wrappers for backward compat. | 862 pass |
-| **5. CC Plugins** | Created `plugin.json` for 7 packages. Wrote CLAUDE.md per golem. 16 skills, 3 agents. | — |
-| **6. CoachGolem** | Brand new golem: Google Calendar sync, daily planning, ecosystem status aggregation. 15 tests. | +15 pass |
-| **7. Services** | Cloud Worker, Night Shift, Briefing moved to `@golems/services`. Root Dockerfile for Railway workspace. | — |
-| **8. Infrastructure** | Launchd plists updated. `load-env.ts` made workspace-aware. Pre-commit hook fixed. | — |
-| **9. Distribution** | npm metadata on all packages. READMEs per package. Root CLAUDE.md rewritten. | **1,179 pass** |
+| Phase | What Happened |
+|-------|-------------|
+| **1. Extract Shared** | Created `@golems/shared` — Supabase, LLM, email, state, notifications. 12 files moved. |
+| **2. Decouple** | Broke all cross-golem imports. Added `getStatus()` to every golem. Zero cross-golem business logic imports. |
+| **3. Thin Router** | Telegram bot from 1,957 lines to 97. Each golem gets its own Grammy Composer. |
+| **4. Bun Workspaces** | Created 8 package scaffolds. Moved ~80 files via `git mv`. 90 strangler wrappers for backward compat. |
+| **5. CC Plugins** | Created `plugin.json` for 7 packages. Wrote CLAUDE.md per golem. 16 skills, 3 agents. |
+| **6. CoachGolem** | Brand new golem: Google Calendar sync, daily planning, ecosystem status aggregation. |
+| **7. Services** | Cloud Worker, Night Shift, Briefing moved to `@golems/services`. Root Dockerfile for Railway workspace. |
+| **8. Infrastructure** | Launchd plists updated. `load-env.ts` made workspace-aware. Pre-commit hook fixed. |
+| **9. Distribution** | npm metadata on all packages. READMEs per package. Root CLAUDE.md rewritten. |
 
 ### Key Decisions
 
@@ -2799,8 +2798,8 @@ Planned and executed a 9-phase componentization with a strict policy: if anythin
 ### The Result
 
 ```
-Before:  1 package, ~890 tests, tightly coupled
-After:   10 packages, 1,179 tests, each golem independently installable
+Before:  1 package, tightly coupled
+After:   14 packages, each golem independently installable
 ```
 
 6 golems (Claude orchestrator + Recruiter, Teller, Job, Coach, Content domain experts), plus @golems/shared (including the Email system), @golems/services, Ralph, and BrainLayer.
@@ -2838,39 +2837,42 @@ Complete reference of all MCP tools exposed by the Golems ecosystem. Use these i
 
 ## Setup
 
-The three daemon MCPs (brainlayer, voicelayer, cmuxlayer) run as persistent macOS LaunchAgents. Other MCP servers are configured in `.mcp.json`:
+The daemon MCPs (brainlayer, voicelayer, cmuxlayer) keep running in the background on macOS, and each session connects to them. Configure them and the other MCP servers in `.mcp.json`:
 
 ```json
 {
-  "brainlayer": {
-    "command": "brainlayer-mcp"
-  },
-  "voicelayer": {
-    "command": "voicelayer-mcp"
-  },
-  "golems-glm": {
-    "command": "bun",
-    "args": ["run", "packages/shared/src/glm/mcp-server.ts"]
+  "mcpServers": {
+    "brainlayer": {
+      "command": "/opt/homebrew/opt/brainlayer/bin/brainlayer-mcp-stdio-bridge"
+    },
+    "voicelayer": {
+      "command": "socat",
+      "args": ["STDIO", "UNIX-CONNECT:/tmp/voicelayer-mcp.sock"]
+    },
+    "golems-glm": {
+      "command": "bun",
+      "args": ["run", "packages/shared/src/glm/mcp-server.ts"]
+    }
   }
 }
 ```
 
-Additional MCP servers (supabase, exa, context7, whatsapp-mcp) are configured globally in `~/.claude/.mcp.json`.
+Additional MCP servers (supabase, exa, context7, whatsapp-mcp) are configured globally in `~/.claude.json`.
 
 Then in Claude Code: `/tools` or use `@brainlayer` in any prompt.
 
 ## All MCP Servers
 
-| Server | Command | Tools | Purpose |
-|--------|---------|-------|---------|
-| **brainlayer** | `brainlayer-mcp` | 12 | Memory layer — search 284K+ indexed conversation chunks |
-| **voicelayer** | `voicelayer-mcp` | 6 | Voice I/O — TTS + STT via VoiceBar daemon |
-| **cmuxlayer** | native MCP daemon | 10+ | Terminal multiplexer — panes, splits, agent orchestration |
-| **golems-glm** | `bun run packages/shared/src/glm/mcp-server.ts` | 2 | Local GLM-4.7-Flash — summarize, score/classify (experimental) |
-| **supabase** | `@supabase/mcp-server-supabase` | 20+ | Database access, SQL, migrations, types |
-| **exa** | `exa-mcp-server` | 3 | Web search, code context, company research |
-| **context7** | `context7-mcp` | 2 | Library documentation lookup |
-| **whatsapp-mcp** | `whatsapp-mcp` | 10+ | WhatsApp messaging — send, read, search contacts |
+| Server | Command | Purpose |
+|--------|---------|---------|
+| **brainlayer** | `brainlayer-mcp-stdio-bridge` | Memory: search past sessions, save and look up notes |
+| **voicelayer** | `socat` to the VoiceLayer socket | Voice: speak, ask, read answers back |
+| **cmuxlayer** | native MCP daemon | Terminal multiplexer — panes, splits, agent orchestration |
+| **golems-glm** | `bun run packages/shared/src/glm/mcp-server.ts` | Local GLM-4.7-Flash — summarize, score/classify (experimental) |
+| **supabase** | `@supabase/mcp-server-supabase` | Database access, SQL, migrations, types |
+| **exa** | `exa-mcp-server` | Web search, code context, company research |
+| **context7** | `context7-mcp` | Library documentation lookup |
+| **whatsapp-mcp** | `whatsapp-mcp` | WhatsApp messaging — send, read, search contacts |
 
 ---
 
@@ -3077,87 +3079,81 @@ Quick job statistics.
 
 ## Memory Tools (brainlayer)
 
-BrainLayer provides persistent memory across Claude Code sessions — semantic search over 284K+ indexed conversation chunks using bge-large-en-v1.5 embeddings (1024 dims) and sqlite-vec.
+BrainLayer gives your agents memory across sessions. Search runs by meaning (bge-large-en-v1.5 embeddings, 1024 dims, in sqlite-vec) and by keyword (FTS5). BrainBar, a native macOS app, serves the tools.
 
-### brainlayer_search
+A session starts with `brain_search`, `brain_store`, `brain_recall`, `brain_expand` and `expand_palette`. Call `expand_palette` to add the others.
 
-Semantic + keyword hybrid search across all past Claude Code sessions.
+### brain_search
 
-**Parameters:**
-- `query` (string, required) — Natural language search query
-- `project` (string, optional) — Filter by project path (e.g., `-Users-etanheyman-Gits-golems`)
-- `content_type` (enum, optional) — Filter by type: `ai_code`, `stack_trace`, `user_message`, `assistant_text`, `file_read`, `git_diff`
-- `source` (enum, optional) — Filter by source: `claude_code`, `whatsapp`, `youtube`, `all`
-- `tag` (string, optional) — Filter by enrichment tag (e.g., `bug-fix`, `authentication`)
-- `intent` (enum, optional) — Filter by intent: `debugging`, `designing`, `configuring`, `discussing`, `deciding`, `implementing`, `reviewing`
-- `importance_min` (number, optional) — Minimum importance score (1-10)
-- `num_results` (number, default: 5) — Max results
-
-**Returns:** Matching chunks with content, score, project, and timestamp
-
-### brainlayer_context
-
-Get surrounding conversation context for a search result.
+Search past sessions and saved notes by meaning and by keyword.
 
 **Parameters:**
-- `chunk_id` (string, required) — Chunk ID from a search result
-- `before` (number, default: 3) — Chunks before target
-- `after` (number, default: 3) — Chunks after target
+- `query` (string, required): what to look for
+- `project` (string, optional): filter by project
+- `source` (string, optional): filter by source
+- `tag` (string, optional): filter by tag
+- `importance_min` (number, optional): minimum importance (1-10)
+- `date_from`, `date_to` (string, optional): only notes from this period
+- `num_results` (number, default: 5): most results to return
 
-**Returns:** The chunk plus surrounding conversation turns for full context
+**Returns:** Matching chunks with their text, score, project and date
 
-### brainlayer_stats
+### brain_store
 
-Knowledge base statistics.
-
-**Returns:** Total chunks, projects indexed, database size, content type breakdown
-
-### brainlayer_list_projects
-
-List all indexed projects.
-
-**Returns:** Project paths with chunk counts
-
-### brainlayer_file_timeline
-
-Get the interaction timeline for a specific file across sessions.
+Save a note: a decision, a lesson, a bug.
 
 **Parameters:**
-- `file_path` (string, required) — File path or partial path (e.g., `telegram-bot.ts`)
-- `project` (string, optional) — Filter by project
-- `limit` (number, default: 50) — Max interactions
+- `content` (string, required): the note
+- `tags` (array, optional): tags to find it by
+- `importance` (number, default: 5): importance from 1 to 10
+- `project` (string, optional): the project it belongs to
 
-**Returns:** Chronological list of all sessions that read, edited, or wrote to the file
+**Returns:** The outcome, and the chunk ID when the note was stored
 
-### brainlayer_operations
+### brain_recall
 
-Get logical operation groups for a session (read-edit-test cycles, research chains, debug sequences).
-
-**Parameters:**
-- `session_id` (string, required) — Session ID to query
-
-**Returns:** Grouped operations with types and file lists
-
-### brainlayer_regression
-
-Analyze a file for regressions — shows the last successful operation and all changes after it.
+Session context and database statistics.
 
 **Parameters:**
-- `file_path` (string, required) — File path to analyze
-- `project` (string, optional) — Filter by project
+- `mode` (string, default: `stats`): `stats`, `context` or `injections`
+- `session_id` (string): needed for `context`
+- `limit` (number, default: 8): most items to return
 
-**Returns:** Last success point and subsequent changes
+### brain_expand
 
-### brainlayer_plan_links
-
-Query plan-linked sessions — which plan/phase a session belongs to, or all sessions for a plan.
+Read what was said around a search result.
 
 **Parameters:**
-- `session_id` (string, optional) — Session ID to look up
-- `plan_name` (string, optional) — Plan name to query
-- `project` (string, optional) — Filter by project
+- `chunk_id` (string, required): the chunk ID from a search result
+- `before` (number, default: 3): chunks before it
+- `after` (number, default: 3): chunks after it
 
-**Returns:** Plan/phase associations for sessions
+**Returns:** The chunk with its neighbours, in order
+
+### brain_digest
+
+Store a long text, such as a transcript or a document, as one searchable note. It links the people and projects the knowledge graph already knows.
+
+**Parameters:**
+- `content` (string, required): the text
+- `title` (string, optional): what the text is
+- `project` (string, optional): the project it belongs to
+
+### brain_entity / brain_get_person
+
+Look up a project, a person or a concept in the knowledge graph.
+
+**Parameters:**
+- `query` (string, required by `brain_entity`) or `name` (string, required by `brain_get_person`): the name to look up
+
+**Returns:** What the graph knows, with relations and the notes behind them
+
+### Other tools
+
+- `brain_tags`: find the tags in use
+- `brain_update`: change the importance or the tags of a note
+- `brain_archive` / `brain_supersede`: retire a note, or replace it with a newer one
+- `brain_subscribe` / `brain_unsubscribe` / `brain_ack`: hear about new notes from other sessions
 
 ---
 
@@ -3256,7 +3252,7 @@ Key capabilities: account listing, transaction history, identity verification.
 
 - **Email tools** use Supabase directly (cloud-first architecture)
 - **Job tools** query Supabase `golem_jobs` and `scrape_activity` tables
-- **BrainLayer tools** query local sqlite-vec database (284K+ chunks, FTS5 + vector hybrid search)
+- **BrainLayer tools** query local sqlite-vec database (FTS5 + vector hybrid search)
 - **VoiceLayer tools** communicate with VoiceBar daemon via Unix socket
 - **cmuxlayer tools** control terminal panes via native MCP daemon
 - **GLM tools** run locally via Ollama (no network, ~3-8s per call on M1 Pro)
@@ -3341,14 +3337,13 @@ The Golems Dashboard is a Next.js web application deployed on Vercel at `etanhey
 | Teller | `/teller` | `subscriptions`, `payments` |
 | Content | `/content` | `pipeline_runs` |
 | Docs | `/docs` | Static markdown with shiki syntax highlighting |
-| Enrichment | `/enrichment` | BrainLayer daemon `/api/stats/enrichment` |
 | Tokens | `/tokens` | `llm_usage` |
 | Session | `/session` | BrainLayer daemon `/api/session/:id` |
 | Settings | `/settings` | Supabase Auth + Storage |
 
 ## Architecture
 
-The dashboard queries Supabase directly for most pages (no daemon required on Vercel). Two pages (Enrichment and Session) require the local BrainLayer daemon for real-time data.
+The dashboard queries Supabase directly for most pages (no daemon required on Vercel). The Session page requires the local BrainLayer daemon for real-time data.
 
 ```mermaid
 flowchart TD
@@ -3401,7 +3396,7 @@ cd packages/dashboard
 bun dev    # http://localhost:3000
 ```
 
-Requires `.env.local` with Supabase credentials. Set `BRAINLAYER_DAEMON_URL=http://localhost:8787` for enrichment and session pages.
+Requires `.env.local` with Supabase credentials. Set `BRAINLAYER_DAEMON_URL=http://localhost:8787` for the session page.
 
 ---
 
@@ -3597,7 +3592,7 @@ The email subsystem lives in `@golems/shared/email/` and provides the full Gmail
 - **Router** — Routes scored emails to the appropriate domain golem
 - **Draft replies** — Template-based reply generation
 - **Follow-up tracking** — Due date management for pending responses
-- **MCP server** — 7 email tools exposed to Claude Code
+- **MCP server** — Email tools exposed to Claude Code
 
 ### Email MCP Tools
 
@@ -3658,38 +3653,44 @@ await setState("nightShiftTarget", "songscript");
 
 # BrainLayer (Memory)
 
-> Persistent memory for Claude Code conversations. Index, search, and retrieve knowledge from past coding sessions.
+> Persistent memory for AI coding agents. Index, search and reuse what you learned in past sessions.
 
 ## What It Does
 
-BrainLayer (Hebrew for "memory") is a **knowledge pipeline** that indexes every Claude Code conversation into a searchable database. It uses semantic embeddings to find past solutions, decisions, and patterns across all your projects. 284K+ chunks indexed, searchable in under 2 seconds.
+BrainLayer (Hebrew: Zikaron, "memory") reads the session files your coding agents write and keeps them in one local, searchable database. You and your agents can then find past solutions, decisions and patterns across all your projects, by meaning or by keyword.
 
 ## Architecture
 
 ```
-~/.claude/projects/          # Source: Claude Code conversations (JSONL)
+Session files (JSONL) from your coding agents
         |
   PIPELINE
   Extract -> Classify -> Chunk -> Embed -> Index
                                   bge-large sqlite-vec
-                                  1024 dims   fast DB
+                                  1024 dims  + FTS5
         |
-~/.local/share/brainlayer/brainlayer.db   # Storage (~1.4GB)
-        |
-  POST-PROCESSING
-  Enrichment (10 fields)    PII Sanitization    Brain Graph
-  Ollama / MLX (local)      3-layer detection   Obsidian Export
-  Gemini (cloud backfill)   mandatory for ext.
+~/.local/share/brainlayer/brainlayer.db
         |
   INTERFACES
-  CLI            FastAPI Daemon      MCP Server      Dashboard
-  search         :8787 / socket      brainlayer-mcp     Next.js
+  CLI                  BrainBar (macOS app)
+  brainlayer search    MCP over /tmp/brainbar.sock
 ```
+
+## Sources
+
+| Source | How it gets in |
+|--------|----------------|
+| Claude Code history | `brainlayer index` |
+| New sessions from Claude Code, Codex, Cursor and Antigravity | The optional `watch`, `drain` and `hotlane` background jobs |
+| Codex CLI sessions | `brainlayer ingest-codex` |
+| T3 threads | `brainlayer ingest-t3` |
+| YouTube transcripts | A script in the source checkout |
+| Notes | `brain_store` and `brain_digest` |
 
 ## Pipeline Stages
 
 ### 1. Extract
-Parse JSONL conversation files. Content-addressable storage for system prompts (SHA-256 deduplication). Detects conversation continuations. Also imports WhatsApp, YouTube, Markdown, and Claude Desktop sources.
+Reads JSONL session files. Each file is read on its own; files are not joined by time or session ID.
 
 ### 2. Classify
 Content types with preservation rules:
@@ -3702,97 +3703,59 @@ Content types with preservation rules:
 | `assistant_text` | MEDIUM | Preserve |
 | `file_read` | MEDIUM | Context-dependent |
 | `git_diff` | MEDIUM | Extract changed entities |
-| `build_log` | LOW | Summarize or mask |
+| `build_log` | LOW | Summarize |
 | `dir_listing` | LOW | Structure only |
 | `noise` | SKIP | Filter out |
 
 ### 3. Chunk
-AST-aware chunking with tree-sitter for code (~500 tokens). Never splits stack traces. Turn-based chunking for conversation with 10-20% overlap.
+Splits prose at paragraphs, then sentences, aiming at 2,000 characters. Code can be split along its syntax with tree-sitter (`pip install "brainlayer[ast]"`). Stack traces are never split.
 
 ### 4. Embed
-Uses `bge-large-en-v1.5` model (1024 dimensions). Runs locally via sentence-transformers with MPS acceleration on Apple Silicon.
+Uses the `bge-large-en-v1.5` model (1024 dimensions). It runs on your machine.
 
 ### 5. Index
-sqlite-vec for vector similarity search. WAL mode + `busy_timeout=5000ms` for concurrent access from daemon, MCP server, and enrichment. Sub-2-second queries across 284K+ chunks.
+sqlite-vec for vectors and FTS5 for keywords, in one SQLite file. WAL mode lets several processes read at once. A process that finds the database locked waits for its turn.
 
 ## Interfaces
 
 ### CLI
 ```bash
 brainlayer search "how did I implement auth"
-brainlayer enrich                                 # Run local LLM enrichment
-brainlayer index                                  # Re-index conversations
+brainlayer index                                  # Add new Claude Code sessions
+brainlayer stats                                  # What your database holds
 brainlayer dashboard                              # Interactive TUI
 ```
 
 ### MCP Server
-Exposed to Claude Code as `brainlayer-mcp` (12 tools):
+BrainBar, a native macOS app, serves the tools on `/tmp/brainbar.sock`. Agents connect through `brainlayer-mcp-stdio-bridge`, which reconnects when BrainBar restarts. A session starts with a small core:
 
 | Tool | Description |
 |------|-------------|
-| `brainlayer_search` | Semantic search across all sessions (with project, content_type, tag, intent, importance filters) |
-| `brainlayer_context` | Get surrounding conversation chunks for a search result |
-| `brainlayer_stats` | Index statistics (chunk count, projects, content types) |
-| `brainlayer_list_projects` | List all indexed projects |
-| `brainlayer_file_timeline` | File interaction history across sessions |
-| `brainlayer_operations` | Logical operation groups (read/edit/test cycles) |
-| `brainlayer_regression` | What changed since a file last worked |
-| `brainlayer_plan_links` | Session to plan/phase linkage |
+| `brain_search` | Search by meaning and by keyword, with filters |
+| `brain_store` | Save a note for later sessions |
+| `brain_recall` | Session context and database statistics |
+| `brain_expand` | Read what was said around a search result |
+| `expand_palette` | Add the other tools to this session |
 
-### FastAPI Daemon
-HTTP server at `:8787` (or Unix socket) with 25+ endpoints. Powers the Next.js dashboard enrichment and session pages.
+See [MCP Tools](/golems/docs/mcp-tools) for the rest.
 
-## Enrichment Pipeline (10 Fields)
+## LLM enrichment is retired
 
-Local LLM enrichment adds structured metadata to each chunk:
+Older versions used a language model to add a summary, tags and other fields to each chunk. That step is gone. Fields written back then can still be read. Indexing, search, `brain_digest` and the knowledge graph work without it.
 
-| Field | What it captures | Example |
-|-------|-----------------|---------|
-| `summary` | 1-2 sentence gist | "Debugging why Telegram bot drops messages under load" |
-| `tags` | Topic tags (3-7 per chunk) | "telegram, debugging, performance" |
-| `importance` | 1-10 relevance score | 8 (architecture decision) vs 2 (directory listing) |
-| `intent` | What was happening | `debugging`, `designing`, `implementing`, `configuring` |
-| `primary_symbols` | Key code entities | "TelegramBot, handleMessage, grammy" |
-| `resolved_query` | Question this answers (HyDE) | "How does the Telegram bot handle rate limiting?" |
-| `epistemic_level` | How proven is this | `hypothesis`, `substantiated`, `validated` |
-| `version_scope` | Version/system state | "grammy 1.32, Node 22, pre-Railway migration" |
-| `debt_impact` | Technical debt signal | `introduction`, `resolution`, `none` |
-| `external_deps` | Libraries/APIs mentioned | "grammy, Supabase, Railway" |
+## What can leave your machine
 
-### Backends
-
-| Backend | How to start | Speed |
-|---------|-------------|-------|
-| **Ollama** (default) | `ollama serve` + `ollama pull glm4` | ~1s/chunk (short), ~13s (long) |
-| **MLX** (Apple Silicon) | `python3 -m mlx_lm.server --model <model> --port 8080` | 21-87% faster |
-| **Gemini** (cloud backfill) | Set `GOOGLE_API_KEY` | Batch API for bulk processing |
-
-Local backends (Ollama, MLX) process content directly. External backends (Gemini) go through mandatory PII sanitization.
-
-## PII Sanitization
-
-Before sending chunks to any external LLM API, content passes through a **3-layer sanitization pipeline**:
-
-1. **Regex** — owner names, emails, file paths, IPs, JWTs, phone numbers, 1Password refs, GitHub username
-2. **Known names dictionary** — WhatsApp contacts + manual list (Hebrew + English, with nikud normalization)
-3. **spaCy NER** — catches unknown English person names (`en_core_web_sm` model)
-
-The sanitizer is **tightly coupled** into the external enrichment path via `build_external_prompt()` — you cannot send content to Gemini or Groq without sanitizing first. Local enrichment (Ollama/MLX) is unaffected since content stays on-device.
-
-Replacements use stable hash-based pseudonyms (`[PERSON_a1b2c3d4]`) and a reversible mapping file saved locally.
+Indexing and search run on your machine. Backups are an optional background job: with Drive access, they upload your database and session files to your own Google Drive. Text that a search returns goes to the agent that asked, and that agent may send it to its model provider.
 
 ## Stack
 
-- **Language:** Python 3.11+
-- **Embeddings:** bge-large-en-v1.5 (sentence-transformers, 1024 dims)
-- **Vector DB:** sqlite-vec (WAL mode, busy_timeout=5000ms)
-- **API:** FastAPI (HTTP or Unix socket)
-- **Parser:** tree-sitter (AST-aware code chunking)
-- **NER:** spaCy en_core_web_sm (PII detection)
+- **Language:** Python 3.11+, with BrainBar in Swift
+- **Embeddings:** bge-large-en-v1.5 (1024 dims)
+- **Database:** SQLite with sqlite-vec and FTS5
 
 ## Source
 
-[`packages/brainlayer/`](https://github.com/EtanHey/golems/tree/master/packages/brainlayer)
+[github.com/EtanHey/brainlayer](https://github.com/EtanHey/brainlayer)
 
 ---
 

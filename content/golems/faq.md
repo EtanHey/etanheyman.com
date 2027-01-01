@@ -17,11 +17,11 @@ The only hard dependency is `@golems/shared` for database and LLM access.
 
 ## What's the memory cost?
 
-BrainLayer uses sqlite-vec with bge-large-en-v1.5 embeddings. For 284K+ chunks, the database is approximately 1.4GB on disk. Queries run in under 2 seconds. The embedding model loads into ~1.5GB of RAM when indexing, but the MCP server uses the pre-built index (no model loaded at query time).
+BrainLayer keeps everything in one SQLite file, with bge-large-en-v1.5 embeddings in sqlite-vec. The file grows with the number of sessions you index, and most of it is embeddings. Run `brainlayer stats` to see what yours holds.
 
 ## Does it work without Railway?
 
-Yes. Golems runs in three modes:
+Yes. You can run Golems in any of these ways:
 
 | Mode | LLM | State | Best For |
 |------|-----|-------|----------|
@@ -54,7 +54,7 @@ Yes. RecruiterGolem includes a style adapter that matches tone and formality to 
 
 ## How many tests does Golems have?
 
-**1,179 tests** across 84 test files. The test suite covers all 11 packages and runs with `bun test` from the monorepo root.
+Every package has its own tests. Run them all with `bun test` from the monorepo root.
 
 ## What's the tech stack?
 
@@ -66,7 +66,7 @@ Yes. RecruiterGolem includes a style adapter that matches tone and formality to 
 | **Cloud Compute** | Railway (Docker) |
 | **Local Services** | macOS launchd |
 | **Memory** | Python + sqlite-vec + sentence-transformers |
-| **LLM** | Gemini 2.5 Flash-Lite (cloud, free), Haiku 4.5 (fallback), Ollama (local), GLM-4.7-Flash (enrichment) |
+| **LLM** | Gemini 2.5 Flash-Lite (cloud, free), Haiku 4.5 (fallback), Ollama with GLM-4.7-Flash (local) |
 | **Autonomous Loop** | Zsh (Ralph) |
 | **Secrets** | 1Password CLI |
 
