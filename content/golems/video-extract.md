@@ -5,6 +5,8 @@ description: "Extract structured knowledge gems from YouTube videos and process 
 
 # Video Extract
 
+This workflow is now part of `/qa-video`.
+
 > Two pipelines, one command. YouTube URLs get **gem extraction** (insights, opinions, advice). Screen recordings get **QA processing** (bugs, issues, findings).
 
 ## How It Works
@@ -123,4 +125,4 @@ If BrainLayer is unavailable, the skill **loudly flags** the failure and saves a
 
 ## Source
 
-[`skills/golem-powers/video-extract/`](https://github.com/EtanHey/golems/tree/master/skills/golem-powers/video-extract)
+[`skills/golem-powers/qa-video/`](https://github.com/EtanHey/golems/tree/master/skills/golem-powers/qa-video)
