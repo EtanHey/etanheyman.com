@@ -183,3 +183,25 @@ for (const cached of [true, false]) {
     },
   );
 }
+
+test("opening describes the current photo and Tab wraps in both directions", async ({
+  page,
+}) => {
+  await openJourney(page);
+  await page
+    .getByRole("button", { name: "View Studio portrait" })
+    .press("Enter");
+  const dialog = photos(page);
+  await expect(dialog).toHaveAccessibleDescription("1 / 3 Studio portrait");
+  const close = dialog.getByRole("button", { name: "Close photos" });
+  const next = dialog.getByRole("button", { name: "Next photo" });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(next).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(close).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.locator('[aria-live="polite"]')).toHaveText(
+    "2 / 3A change of light",
+  );
+});

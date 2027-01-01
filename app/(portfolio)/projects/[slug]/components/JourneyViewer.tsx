@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { ProjectJourneyStep } from "@/lib/projects";
 import { journeyMotion, swipeDirection } from "./journeyMotion";
 import styles from "./JourneyViewer.module.css";
@@ -41,6 +41,7 @@ export function JourneyViewer({
   );
   const picture = pictures[index];
   const multiple = pictures.length > 1;
+  const captionId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const image = useRef<HTMLImageElement>(null);
   const surround = useRef<HTMLDivElement>(null);
@@ -158,6 +159,7 @@ export function JourneyViewer({
     <dialog
       ref={dialog}
       aria-label="Journey photos"
+      aria-describedby={captionId}
       className={styles.viewer}
       onClose={(event) => {
         if (!event.currentTarget.open) dismiss();
@@ -208,7 +210,7 @@ export function JourneyViewer({
               <ChevronLeft aria-hidden />
             </button>
           )}
-          <div aria-live="polite" aria-atomic="true">
+          <div id={captionId} aria-live="polite" aria-atomic="true">
             {multiple && (
               <span>
                 {index + 1} / {pictures.length}
