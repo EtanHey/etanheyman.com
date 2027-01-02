@@ -402,7 +402,7 @@ function FeaturedSkill() {
           <span className="block h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
           <span className="block h-2.5 w-2.5 rounded-full bg-[#28c840]" />
         </div>
-        <span className="flex-1 text-center font-mono text-[0.72rem] text-[#666]">
+        <span className="flex-1 text-center font-mono text-[0.72rem] text-[#b0a89c]">
           golems-cli skills install
         </span>
         <div className="w-12" />
@@ -542,6 +542,7 @@ export default function SkillsShowcase() {
           {categories.map((cat) => (
             <button
               key={cat}
+              aria-pressed={activeCategory === cat}
               onClick={() => setActiveCategory(cat)}
               type="button"
               className={`min-h-[44px] shrink-0 rounded-full px-3.5 py-1.5 font-mono text-[0.72rem] transition-colors ${

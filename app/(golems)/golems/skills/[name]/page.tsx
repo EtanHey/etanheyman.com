@@ -394,7 +394,7 @@ export default async function SkillDetailPage({
       {/* Navigation bar */}
       <div className="mb-6 flex items-center justify-between">
         <Link
-          href="/golems#skills"
+          href="/golems/skills"
           className="inline-flex min-h-[44px] items-center gap-1.5 text-sm text-[#b0a89c] transition-colors hover:text-[#e59500]"
         >
           <svg
@@ -508,7 +508,7 @@ export default async function SkillDetailPage({
       {/* ═══ Two Column Layout ═══ */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_280px]">
         {/* Main content */}
-        <main className="min-w-0">
+        <div className="min-w-0">
           <SkillPageTabs
             overviewContent={overviewMdx}
             rawContent={rawMdx}
@@ -534,7 +534,7 @@ export default async function SkillDetailPage({
               </div>
             </section>
           )}
-        </main>
+        </div>
 
         {/* ═══ Sidebar ═══ */}
         <aside>

@@ -121,7 +121,7 @@ export default async function DocsPage({ params }: { params: Promise<{ slug: str
             {badges.map((badge) => (
               <span
                 key={badge}
-                className="rounded-sm border border-[#e5950026] bg-[#e595000a] px-2 py-1 text-[0.65rem] font-semibold tracking-wide text-[#8b7355] uppercase"
+                className="rounded-sm border border-[#e5950026] bg-[#e595000a] px-2 py-1 text-[0.65rem] font-semibold tracking-wide text-[#b09a7a] uppercase"
               >
                 {badge}
               </span>
@@ -149,13 +149,13 @@ export default async function DocsPage({ params }: { params: Promise<{ slug: str
 
         {/* Prev/Next Navigation */}
         {(prevDoc || nextDoc) && (
-          <nav className="flex justify-between items-center mt-12 pt-6 border-t border-[#e5950026]">
+          <nav aria-label="Adjacent articles" className="flex justify-between items-center mt-12 pt-6 border-t border-[#e5950026]">
             {prevDoc ? (
               <Link
                 href={`/golems/docs/${prevDoc.slug}`}
                 className="flex flex-col gap-1 text-left group"
               >
-                <span className="text-xs text-[#8b7355]">Previous</span>
+                <span className="text-xs text-[#b09a7a]">Previous</span>
                 <span className="text-[#c0b8a8] group-hover:text-[#e59500] transition-colors">
                   &larr; {prevDoc.title}
                 </span>
@@ -166,7 +166,7 @@ export default async function DocsPage({ params }: { params: Promise<{ slug: str
                 href={`/golems/docs/${nextDoc.slug}`}
                 className="flex flex-col gap-1 text-right group"
               >
-                <span className="text-xs text-[#8b7355]">Next</span>
+                <span className="text-xs text-[#b09a7a]">Next</span>
                 <span className="text-[#c0b8a8] group-hover:text-[#e59500] transition-colors">
                   {nextDoc.title} &rarr;
                 </span>

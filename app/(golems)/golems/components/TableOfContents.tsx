@@ -4,6 +4,12 @@ import { useState, useEffect, useRef, useCallback } from "react";
 
 type TocItem = { id: string; text: string; level: number };
 
+function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "instant"
+    : "smooth";
+}
+
 export default function TableOfContents() {
   const [headings, setHeadings] = useState<TocItem[]>([]);
   const [activeId, setActiveId] = useState("");
@@ -17,7 +23,7 @@ export default function TableOfContents() {
       `a[href="#${CSS.escape(id)}"]`,
     );
     if (activeLink) {
-      activeLink.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      activeLink.scrollIntoView({ block: "nearest", behavior: scrollBehavior() });
     }
   }, []);
 
@@ -41,7 +47,7 @@ export default function TableOfContents() {
     if (window.location.hash) {
       const target = document.getElementById(window.location.hash.slice(1));
       if (target) {
-        setTimeout(() => target.scrollIntoView({ behavior: "smooth" }), 100);
+        setTimeout(() => target.scrollIntoView({ behavior: scrollBehavior() }), 100);
       }
     }
 
@@ -72,6 +78,7 @@ export default function TableOfContents() {
 
   return (
     <nav
+      aria-label="On this page"
       ref={navRef}
       onMouseEnter={() => {
         isHovering.current = true;
@@ -96,7 +103,7 @@ export default function TableOfContents() {
                 e.preventDefault();
                 const el = document.getElementById(h.id);
                 if (el) {
-                  el.scrollIntoView({ behavior: "smooth" });
+                  el.scrollIntoView({ behavior: scrollBehavior() });
                   history.pushState(null, "", `#${h.id}`);
                   setActiveId(h.id);
                 }
