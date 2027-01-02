@@ -402,7 +402,7 @@ function FeaturedSkill() {
           <span className="block h-2.5 w-2.5 rounded-full bg-[#ffbd2e]" />
           <span className="block h-2.5 w-2.5 rounded-full bg-[#28c840]" />
         </div>
-        <span className="flex-1 text-center font-mono text-[0.72rem] text-[#666]">
+        <span className="flex-1 text-center font-mono text-[0.72rem] text-[#b0a89c]">
           golems-cli skills install
         </span>
         <div className="w-12" />
@@ -498,9 +498,9 @@ export default function SkillsShowcase() {
                 Paste this into any Claude Code session to install{" "}
                 {FEATURED_SKILL}:
               </p>
-              <div className="group relative">
+              <div className="group relative rounded-lg border border-[#2dd4a81a] bg-black/40 pr-10">
                 <CopyButton text={FEATURED_INSTALL} />
-                <pre className="scrollbar-none overflow-x-auto rounded-lg border border-[#2dd4a81a] bg-black/40 p-3 font-mono text-[0.7rem] leading-relaxed text-[#2dd4a8]">
+                <pre className="scrollbar-none overflow-x-auto py-3 pl-3 font-mono text-[0.7rem] leading-relaxed text-[#2dd4a8]">
                   {FEATURED_INSTALL}
                 </pre>
               </div>
@@ -542,6 +542,7 @@ export default function SkillsShowcase() {
           {categories.map((cat) => (
             <button
               key={cat}
+              aria-pressed={activeCategory === cat}
               onClick={() => setActiveCategory(cat)}
               type="button"
               className={`min-h-[44px] shrink-0 rounded-full px-3.5 py-1.5 font-mono text-[0.72rem] transition-colors ${

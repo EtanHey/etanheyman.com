@@ -12,7 +12,7 @@ function TypeBadge({ type }: { type?: string }) {
   if (!type) return null;
 
   return (
-    <span className="rounded-sm border border-[#e5950026] px-1.5 py-0.5 text-[0.6rem] leading-none font-semibold tracking-wide text-[#8b7355] uppercase">
+    <span className="rounded-sm border border-[#e5950026] px-1.5 py-0.5 text-[0.6rem] leading-none font-semibold tracking-wide text-[#b09a7a] uppercase">
       {type}
     </span>
   );
@@ -28,7 +28,7 @@ export default function Sidebar({ nav }: Props) {
 
   return (
     <aside className="scrollbar-none sticky top-12 hidden h-[calc(100vh-3rem)] w-64 shrink-0 overflow-y-auto border-r border-[#e5950015] bg-[#0c0b0a] md:block">
-      <nav className="flex flex-col gap-6 p-4">
+      <nav aria-label="Documentation" className="flex flex-col gap-6 p-4">
         {nav.map((section) => {
           // Top-level items without children = standalone page
           if (!section.children) {
