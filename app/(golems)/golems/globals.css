@@ -49,11 +49,19 @@
 
 /* Respect user's motion preferences */
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
+  }
+
+  [data-mascot],
+  [data-mascot] > div,
+  [class*="lineReveal"],
+  [class*="fadeSlideUp"] {
+    opacity: 1 !important;
   }
 }
 

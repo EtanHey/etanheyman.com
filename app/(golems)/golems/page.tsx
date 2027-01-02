@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import CopyButton from "./components/CopyButton";
 import SkillsShowcase from "./components/SkillsShowcase";
-import golemsStats from "./lib/golems-stats.json";
 import { ADAPTER_SKILLS } from "./lib/named-skills";
 import skillsManifest from "./lib/skills-manifest.json";
 
@@ -12,7 +11,8 @@ const products = [
   {
     name: "BrainLayer",
     tagline: "Persistent memory for AI agents",
-    description: `${golemsStats.brainlayer.chunksDisplay} chunks indexed. ${golemsStats.brainlayer.entitiesDisplay} KG entities. Search quality 2.6 → ${golemsStats.brainlayer.enrichmentQuality} after v2 prompt rewrite.`,
+    description:
+      "Keeps your past agent sessions in one local database. Search them by meaning or by keyword.",
     href: "https://brainlayer.etanheyman.com",
     color: "#e59500",
     icon: (
@@ -67,7 +67,7 @@ const products = [
   {
     name: "VoiceLayer",
     tagline: "Voice I/O for AI agents",
-    description: `${golemsStats.voicelayer.tests} tests. 11 MCP tools. Talk to your agents, hear them respond.`,
+    description: "Talk to your agents, hear them respond.",
     href: "https://voicelayer.etanheyman.com",
     color: "#2dd4a8",
     icon: (
@@ -118,7 +118,7 @@ const products = [
   {
     name: "cmuxLayer",
     tagline: "Multi-terminal orchestration",
-    description: `${golemsStats.cmuxlayer.tests} tests. ${golemsStats.cmuxlayer.socketSpeedup} faster than shell. Spawn, coordinate, and monitor AI agents.`,
+    description: "Spawn, coordinate, and monitor AI agents.",
     href: "https://cmuxlayer.etanheyman.com",
     color: "#6ab0f3",
     icon: (
@@ -519,11 +519,7 @@ function HomepageHero() {
 
           <p className="m-0 max-w-[560px] text-base leading-relaxed text-[#b0a89c] sm:text-lg">
             Three open-source MCP servers that give AI agents persistent memory,
-            voice I/O, and multi-terminal coordination.{" "}
-            <span className="text-[#c0b8a8]">
-              {golemsStats.brainlayer.mcpTools + 11 + 22} tools.
-            </span>{" "}
-            One ecosystem.
+            voice I/O, and multi-terminal coordination. One ecosystem.
           </p>
         </div>
 
@@ -581,7 +577,7 @@ function HomepageHero() {
                 {p.description}
               </p>
               <div
-                className="mt-3 text-[0.72rem] font-medium opacity-0 transition-opacity group-hover:opacity-100"
+                className="mt-3 text-[0.72rem] font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                 style={{ color: p.color }}
               >
                 Visit site &rarr;
@@ -603,11 +599,11 @@ function HomepageHero() {
 
           <p className="m-0 text-center text-[0.72rem] text-[#b0a89c]">
             Or install individually:{" "}
-            <code className="text-[#e59500]">pip install brainlayer</code>
-            {" \u00B7 "}
-            <code className="text-[#2dd4a8]">npm i voicelayer-mcp</code>
-            {" \u00B7 "}
-            <code className="text-[#6ab0f3]">npm i cmuxlayer</code>
+            <code className="block whitespace-nowrap sm:inline text-[#e59500]">brew install etanhey/layers/brainlayer</code>
+            <span className="hidden sm:inline">{" \u00B7 "}</span>
+            <code className="block whitespace-nowrap sm:inline text-[#2dd4a8]">npm i voicelayer-mcp</code>
+            <span className="hidden sm:inline">{" \u00B7 "}</span>
+            <code className="block whitespace-nowrap sm:inline text-[#6ab0f3]">npm i cmuxlayer</code>
           </p>
 
           <div className="flex flex-wrap justify-center gap-3">
@@ -741,7 +737,7 @@ function BeforeAfterSection() {
 const individualInstalls = [
   {
     name: "BrainLayer",
-    command: "pip install brainlayer",
+    command: "brew install etanhey/layers/brainlayer",
     description:
       "Persistent memory — semantic search, entity graph, knowledge digest",
     color: "#e59500",
@@ -750,7 +746,7 @@ const individualInstalls = [
   {
     name: "VoiceLayer",
     command: "npm i voicelayer-mcp",
-    description: "Voice I/O — speech-to-text, text-to-speech, 11 MCP tools",
+    description: "Voice in and out: speech-to-text and text-to-speech",
     color: "#2dd4a8",
     language: "Node.js",
   },
@@ -818,13 +814,15 @@ function InstallSection() {
               className="group relative flex flex-col rounded-xl border bg-[#14120e]/90 p-4"
               style={{ borderColor: `${pkg.color}15` }}
             >
-              <CopyButton text={pkg.command} />
               <div className="mb-2 flex items-center justify-between">
                 <span
                   className="text-sm font-bold"
                   style={{ color: pkg.color }}
                 >
                   {pkg.name}
+                </span>
+                <span className="relative h-5 min-w-9 flex-1 [&>button]:-top-1">
+                  <CopyButton text={pkg.command} />
                 </span>
                 <span className="rounded-md bg-[#ffffff08] px-1.5 py-0.5 text-[0.65rem] text-[#b0a89c]">
                   {pkg.language}
@@ -851,53 +849,6 @@ function InstallSection() {
             Full Setup Guide
           </Link>
         </div>
-      </div>
-    </section>
-  );
-}
-
-/* ── Numbers Strip ────────────────────────────────────────────── */
-
-const ecosystemStats = [
-  { value: "45", label: "MCP Tools", color: "#e59500" },
-  {
-    value: (
-      golemsStats.brainlayer.pythonTests +
-      golemsStats.brainlayer.swiftTests +
-      golemsStats.voicelayer.tests +
-      golemsStats.cmuxlayer.tests
-    ).toLocaleString(),
-    label: "Tests Passing",
-    color: "#2dd4a8",
-  },
-  { value: "313K+", label: "Knowledge Chunks", color: "#e59500" },
-  { value: "8,790", label: "KG Entities", color: "#c46d3c" },
-  {
-    value: String(skillsManifest.skillCount),
-    label: "Skills",
-    color: "#6ab0f3",
-  },
-];
-
-function NumbersStrip() {
-  return (
-    <section className="relative bg-[#0a0908] py-10 md:py-14">
-      <div className="absolute top-0 right-0 left-0 h-px bg-gradient-to-r from-transparent via-[#e5950020] to-transparent" />
-      <div className="absolute right-0 bottom-0 left-0 h-px bg-gradient-to-r from-transparent via-[#e5950020] to-transparent" />
-      <div className="mx-auto flex max-w-[900px] flex-wrap items-center justify-center gap-8 px-4 sm:gap-12 md:gap-16">
-        {ecosystemStats.map((s) => (
-          <div key={s.label} className="flex flex-col items-center gap-1">
-            <span
-              className="text-2xl font-extrabold tracking-tight sm:text-3xl md:text-4xl"
-              style={{ color: s.color }}
-            >
-              {s.value}
-            </span>
-            <span className="text-[0.7rem] font-medium tracking-wider text-[#b0a89c] uppercase">
-              {s.label}
-            </span>
-          </div>
-        ))}
       </div>
     </section>
   );
@@ -939,10 +890,9 @@ function BuilderProfile() {
           <p className="mb-4 text-sm leading-relaxed text-[#a09080]">
             Designed the architecture and built 3 MCP servers,{" "}
             {skillsManifest.skillCount} AI-agnostic skills, and an agent
-            orchestration layer. BrainLayer indexes 313K+ chunks across 8,790 KG
-            entities. Orchestrated parallel AI agents for
-            implementation. Every component is open-source, tested (2,900+
-            tests), and documented.
+            orchestration layer. Orchestrated parallel AI agents for
+            implementation. Every component is open-source, tested, and
+            documented.
           </p>
 
           <div className="flex flex-wrap justify-center gap-3 sm:justify-start">
@@ -1067,7 +1017,6 @@ export default function GolemsHome() {
       <HomepageHero />
       <BeforeAfterSection />
       <InstallSection />
-      <NumbersStrip />
       <SkillsShowcase />
       <CrossAISection />
       <BuilderProfile />

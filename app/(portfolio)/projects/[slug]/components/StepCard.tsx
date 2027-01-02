@@ -149,7 +149,7 @@ export function StepCard({ step, accentColor, accentColorRgb, isLast, commandHig
         {step.note && (
           <p
             className="flex items-start gap-2 font-mono text-[11px] leading-relaxed md:text-[12px]"
-            style={{ color: `rgba(${accentColorRgb}, 0.5)` }}
+            style={{ color: `color-mix(in srgb, ${accentColor} 60%, white)` }}
           >
             <span className="mt-0.5 flex-shrink-0">*</span>
             {step.note}

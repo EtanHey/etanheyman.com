@@ -28,7 +28,7 @@ function TypeBadge({ type }: { type?: string }) {
   if (!type) return null;
 
   return (
-    <span className="rounded-sm border border-[#e5950026] px-1.5 py-0.5 text-[0.6rem] leading-none font-semibold tracking-wide text-[#8b7355] uppercase">
+    <span className="rounded-sm border border-[#e5950026] px-1.5 py-0.5 text-[0.6rem] leading-none font-semibold tracking-wide text-[#b09a7a] uppercase">
       {type}
     </span>
   );
@@ -72,7 +72,7 @@ export default function Header({ nav }: Props) {
             <Link href="/golems" className="flex shrink-0 items-center gap-2">
               <Image
                 src="/images/golems-logo.svg"
-                alt="Golems"
+                alt=""
                 width={24}
                 height={24}
                 className="drop-shadow-[0_0_8px_rgba(229,149,0,0.3)]"
@@ -82,7 +82,7 @@ export default function Header({ nav }: Props) {
               </span>
             </Link>
 
-            <nav className="hidden items-center gap-1 md:flex">
+            <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
               {navLinks.map((link) => {
                 const isActive = pathname.startsWith(link.href);
                 return (
@@ -104,7 +104,7 @@ export default function Header({ nav }: Props) {
 
           {/* Right: external links (desktop) + hamburger (mobile) */}
           <div className="flex items-center gap-3">
-            <nav className="hidden items-center gap-3 md:flex">
+            <nav aria-label="External sites" className="hidden items-center gap-3 md:flex">
               {externalLinks.map((link) => (
                 <a
                   key={link.href}
@@ -142,6 +142,7 @@ export default function Header({ nav }: Props) {
         {/* Mobile dropdown — sits above the overlay via header's z-50 */}
         {mobileOpen && (
           <nav
+            aria-label="Mobile"
             id="mobile-nav"
             className="relative z-[51] max-h-[calc(100vh-3rem)] space-y-1 overflow-y-auto border-t border-[#e5950015] bg-[#0c0b0a] px-4 py-3 md:hidden"
             onClick={(e) => e.stopPropagation()}
