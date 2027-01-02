@@ -577,7 +577,7 @@ function HomepageHero() {
                 {p.description}
               </p>
               <div
-                className="mt-3 text-[0.72rem] font-medium opacity-0 transition-opacity group-hover:opacity-100"
+                className="mt-3 text-[0.72rem] font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                 style={{ color: p.color }}
               >
                 Visit site &rarr;
@@ -814,13 +814,15 @@ function InstallSection() {
               className="group relative flex flex-col rounded-xl border bg-[#14120e]/90 p-4"
               style={{ borderColor: `${pkg.color}15` }}
             >
-              <CopyButton text={pkg.command} />
               <div className="mb-2 flex items-center justify-between">
                 <span
                   className="text-sm font-bold"
                   style={{ color: pkg.color }}
                 >
                   {pkg.name}
+                </span>
+                <span className="relative h-5 min-w-9 flex-1 [&>button]:-top-1">
+                  <CopyButton text={pkg.command} />
                 </span>
                 <span className="rounded-md bg-[#ffffff08] px-1.5 py-0.5 text-[0.65rem] text-[#b0a89c]">
                   {pkg.language}

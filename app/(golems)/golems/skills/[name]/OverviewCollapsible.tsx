@@ -28,6 +28,7 @@ export default function OverviewCollapsible({
 
           {/* Toggle button */}
           <button
+            aria-expanded={expanded}
             onClick={() => setExpanded(!expanded)}
             type="button"
             className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-[#e5950025] bg-[#e5950008] px-4 py-2.5 text-sm font-medium text-[#e59500] transition-colors hover:border-[#e5950040] hover:bg-[#e5950012]"

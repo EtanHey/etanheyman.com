@@ -85,6 +85,7 @@ export default function GolemMascot({ size = 'md', animated = true, className }:
   return (
     <pre
       className={className || ''}
+      data-mascot
       style={{
         fontFamily: "'IBM Plex Mono', 'Fira Code', Monaco, monospace",
         lineHeight: 1.15,
