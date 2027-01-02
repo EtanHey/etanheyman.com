@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
 import { once } from "node:events";
-import { createFixtureServer } from "./rest";
+import { createFixtureServer, gallerySteps } from "./rest";
 
 // Next loads env files itself. Refuse them rather than risk real credentials/data.
 if (readdirSync(".").some((file) => /^\.env(?:\.|$)/.test(file))) {
@@ -22,7 +22,7 @@ const env: NodeJS.ProcessEnv = {
   GITHUB_CLIENT_SECRET: "fixture",
   RESEND_API_KEY: "re_public_fixture_only",
 };
-const api = createFixtureServer();
+const api = createFixtureServer(gallerySteps());
 let child: ReturnType<typeof spawn> | undefined;
 let stopping = false;
 function stop() {

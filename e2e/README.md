@@ -21,8 +21,10 @@ Adapter probe: `node --import tsx --test e2e/support/rest.test.ts`.
 `BASE_URL=https://preview.example npm run test:e2e` starts no local servers
 and substitutes no target assets/data; its smoke requires the same public card.
 That is external-target evidence, not deterministic fixture or site acceptance.
-Fixtures retain the historical 17-row public snapshot, 14 assets and provenance;
-one SVG has documented CRLF-only normalization. No private backing data copied.
+Fixtures retain the historical 17-row public snapshot, 14 assets and provenance.
+One SVG has documented CRLF-only normalization. No private backing data copied.
+The local web server adds four invented journey steps to beili-photographer.
+Run the gallery checks with `npx playwright test e2e/journey-gallery.spec.ts`.
 
 Full card/overflow/focus/hydration/no-JS/screenshot gates and Linux CI/baseline
 workflow belong to the next infra slice, preserved at commit 7abd6d3. Their
