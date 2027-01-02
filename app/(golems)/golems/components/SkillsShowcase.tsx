@@ -96,7 +96,7 @@ const CURATED_SKILLS: Record<string, SkillEntry[]> = {
     {
       name: "brainlayer",
       command: "/brainlayer",
-      description: "Search, store, recall from 313K+ memory chunks",
+      description: "Search, store, recall from past sessions",
       category: "Research & Context",
     },
     {
@@ -204,7 +204,7 @@ const CURATED_SKILLS: Record<string, SkillEntry[]> = {
     {
       name: "interview-practice",
       command: "/interview-practice",
-      description: "7-mode practice with Elo tracking",
+      description: "Interview practice with Elo tracking",
       category: "Domain",
     },
     {

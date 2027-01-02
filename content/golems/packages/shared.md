@@ -53,7 +53,7 @@ The email subsystem lives in `@golems/shared/email/` and provides the full Gmail
 - **Router** — Routes scored emails to the appropriate domain golem
 - **Draft replies** — Template-based reply generation
 - **Follow-up tracking** — Due date management for pending responses
-- **MCP server** — 12 email tools exposed to Claude Code
+- **MCP server** — Email tools exposed to Claude Code
 
 ### Email MCP Tools
 

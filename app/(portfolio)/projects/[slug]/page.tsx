@@ -29,7 +29,7 @@ import { highlightCode } from "@/lib/highlight";
 const PROJECT_DESCRIPTIONS: Record<string, string> = {
   // AIDEV-NOTE: VoiceLayer copy is pending Etan's decision.
   voicelayer:
-    "Bi-directional voice I/O layer for AI assistants. VoiceBar MCP daemon with LaunchAgent auto-start. TTS via edge-tts, STT via whisper.cpp + Wispr Flow (~300ms). 2 tools (voice_speak, voice_ask) with auto-mode detection. 359 tests.",
+    "Bi-directional voice I/O layer for AI assistants. Agents speak through edge-tts, and whisper.cpp transcribes your answers on your machine. The VoiceBar app for macOS runs the daemon. Wispr Flow's cloud is used only if you set its key.",
 
 };
 
@@ -50,7 +50,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProjectBySlugOrId(slug);
-  if (!project) return {};
+  if (!project) notFound();
 
   const description =
     PROJECT_DESCRIPTIONS[slug] ||

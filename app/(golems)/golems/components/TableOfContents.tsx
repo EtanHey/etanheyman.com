@@ -52,8 +52,9 @@ export default function TableOfContents() {
             const id = entry.target.id;
             setActiveId(id);
             scrollTocToActive(id);
-            // Update URL hash so reload/share preserves position (replaceState avoids history spam)
-            history.replaceState(null, "", `#${id}`);
+            // Keep the current entry's router state. Passing null makes Next
+            // dispatch a restore that can discard an in-flight link navigation.
+            history.replaceState(history.state, "", `#${id}`);
           }
         }
       },

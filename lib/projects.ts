@@ -63,12 +63,18 @@ export interface ProjectJourneyStep {
   createdAt: string;
 }
 
+// AIDEV-NOTE: utfs.io serves these SVGs as application/octet-stream with
+// nosniff. Remove each override when its database images work in browsers.
+const imageOverrides = new Map([
+  ["cantaloupe-ai", "/images/projects/cantaloupe-ai.svg"],
+  ["ofektive-fitness", "/images/projects/ofektive-fitness.svg"],
+  ["gvi-mvp", "/images/projects/gvi-mvp.svg"],
+  ["sharon-fitness", "/images/projects/sharon-fitness.svg"],
+]);
+
 // Mappers
 function mapProjectFromDB(dbProject: ProjectDB, journeySteps?: ProjectJourneyStepDB[]): Project {
-  // AIDEV-NOTE: Remote SVG is application/octet-stream + nosniff. Remove this
-  // override once the database row points at a working image file.
-  const imageOverride = dbProject.slug === "cantaloupe-ai"
-    ? "/images/projects/cantaloupe-ai.svg" : null;
+  const imageOverride = dbProject.slug ? imageOverrides.get(dbProject.slug) : null;
   return {
     id: dbProject.id,
     slug: dbProject.slug,
@@ -136,7 +142,8 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
       .single();
 
     if (projectError) {
-      if (projectError.code === 'PGRST116') return null;
+      // No row, or text Postgres cannot hold (class 22): no such project.
+      if (projectError.code === 'PGRST116' || projectError.code?.startsWith('22')) return null;
       throw projectError;
     }
 
@@ -149,8 +156,10 @@ export async function getProjectBySlug(slug: string): Promise<Project | null> {
     if (journeyError) throw journeyError;
     return mapProjectFromDB(projectData as ProjectDB, journeyData as ProjectJourneyStepDB[]);
   } catch (error) {
+    // AIDEV-NOTE: Do not return null here. Null now means a 404, and a database
+    // outage must not tell search engines that the project is gone.
     console.error(`Error fetching project with slug ${slug}:`, error);
-    return null;
+    throw error;
   }
 }
 

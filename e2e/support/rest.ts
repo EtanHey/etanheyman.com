@@ -42,6 +42,11 @@ export function createFixtureServer() {
       res.writeHead(404).end();
       return;
     }
+    // One slug stands in for a database that cannot answer.
+    if (url.searchParams.get("slug") === "eq.e2e-unavailable") {
+      res.writeHead(500).end(JSON.stringify({ message: "Unavailable" }));
+      return;
+    }
     let data = url.pathname.endsWith("/projects") ? [...rows] : [];
     for (const key of ["id", "slug"] as const) {
       const filter = url.searchParams.get(key);
