@@ -1,0 +1,249 @@
+{
+  "skillCount": 61,
+  "skills": {
+    "1password": {
+      "evalCount": 4,
+      "hasFixtures": false
+    },
+    "agada-bench": {
+      "evalCount": 0,
+      "hasFixtures": true
+    },
+    "agent-browser": {
+      "evalCount": 4,
+      "hasFixtures": false
+    },
+    "agent-routing": {
+      "evalCount": 128,
+      "hasFixtures": false
+    },
+    "agent-routing-reload-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "antigravity-brief-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "architectural-conformance-audit": {
+      "evalCount": 5,
+      "hasFixtures": true
+    },
+    "audio-dashboard": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "brain-store-fallback": {
+      "evalCount": 0,
+      "hasFixtures": true
+    },
+    "catch-up": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "claude-desktop-research": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "coach": {
+      "evalCount": 33,
+      "hasFixtures": true
+    },
+    "coderabbit": {
+      "evalCount": 3,
+      "hasFixtures": false
+    },
+    "codex-workflows": {
+      "evalCount": 7,
+      "hasFixtures": true
+    },
+    "collab-monitor": {
+      "evalCount": 34,
+      "hasFixtures": true
+    },
+    "content-demo-creation": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "convention-audit": {
+      "evalCount": 5,
+      "hasFixtures": true
+    },
+    "cursor-workflows": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "cyber": {
+      "evalCount": 13,
+      "hasFixtures": false
+    },
+    "deploy-verify": {
+      "evalCount": 5,
+      "hasFixtures": false
+    },
+    "drive-filing": {
+      "evalCount": 18,
+      "hasFixtures": false
+    },
+    "eas-prebuild-check": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "ecosystem-health": {
+      "evalCount": 15,
+      "hasFixtures": false
+    },
+    "eli5": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "false-green-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "figma-loop": {
+      "evalCount": 3,
+      "hasFixtures": false
+    },
+    "fleet-wrap": {
+      "evalCount": 1,
+      "hasFixtures": false
+    },
+    "fleet-wrap-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "frustration-capture": {
+      "evalCount": 8,
+      "hasFixtures": false
+    },
+    "gemini-research": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "git-guardian": {
+      "evalCount": 8,
+      "hasFixtures": false
+    },
+    "github-research": {
+      "evalCount": 3,
+      "hasFixtures": false
+    },
+    "golem-install": {
+      "evalCount": 11,
+      "hasFixtures": false
+    },
+    "grill-me": {
+      "evalCount": 3,
+      "hasFixtures": false
+    },
+    "grokbot": {
+      "evalCount": 19,
+      "hasFixtures": false
+    },
+    "heredoc-guard": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "html-dashboard": {
+      "evalCount": 3,
+      "hasFixtures": true
+    },
+    "human-confirm-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "install-runbook-linter": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "large-plan": {
+      "evalCount": 23,
+      "hasFixtures": true
+    },
+    "m1-window-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "model-pin-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "never-fabricate": {
+      "evalCount": 7,
+      "hasFixtures": true
+    },
+    "orc": {
+      "evalCount": 15,
+      "hasFixtures": false
+    },
+    "plan-council": {
+      "evalCount": 11,
+      "hasFixtures": false
+    },
+    "pr-loop": {
+      "evalCount": 46,
+      "hasFixtures": true
+    },
+    "qa-verdict-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "qa-video": {
+      "evalCount": 29,
+      "hasFixtures": true
+    },
+    "repogolem": {
+      "evalCount": 9,
+      "hasFixtures": false
+    },
+    "research-lifecycle": {
+      "evalCount": 11,
+      "hasFixtures": true
+    },
+    "reviewer-order-gate": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "secret-read-guard": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "session-handoff": {
+      "evalCount": 7,
+      "hasFixtures": false
+    },
+    "skill-creator": {
+      "evalCount": 17,
+      "hasFixtures": true
+    },
+    "stitch-design": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "t3-visuals": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "tmp-block": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "unslop": {
+      "evalCount": 0,
+      "hasFixtures": false
+    },
+    "weave": {
+      "evalCount": 4,
+      "hasFixtures": true
+    },
+    "whats-new": {
+      "evalCount": 8,
+      "hasFixtures": false
+    },
+    "yash": {
+      "evalCount": 7,
+      "hasFixtures": false
+    }
+  }
+}

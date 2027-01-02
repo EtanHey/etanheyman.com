@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { FEATURED_SKILL } from "../lib/named-skills";
-import skillsManifest from "../lib/skills-manifest.json";
+import skillsIndex from "../lib/skills-index.json";
 import CopyButton from "./CopyButton";
 
 /* ── Skill categories with descriptions ──────────────────────── */
@@ -297,7 +297,7 @@ interface ManifestSkill {
   hasFixtures: boolean;
 }
 
-const publishedSkills = skillsManifest.skills as Record<string, ManifestSkill>;
+const publishedSkills = skillsIndex.skills as Record<string, ManifestSkill>;
 
 // AIDEV-NOTE: Only skills with a published /golems/skills page are shown, so a
 // skill archived in golems drops off the showcase on the next manifest regen.
@@ -470,7 +470,7 @@ export default function SkillsShowcase() {
           Skills Library
         </h2>
         <p className="mb-4 text-center text-[#b0a89c] italic">
-          {skillsManifest.skillCount} reusable Claude Code skills. Install any
+          {skillsIndex.skillCount} reusable Claude Code skills. Install any
           skill with one paste.
         </p>
 
@@ -478,7 +478,7 @@ export default function SkillsShowcase() {
         <div className="mb-10 flex flex-wrap justify-center gap-4 text-center">
           <div className="rounded-lg border border-[#e5950014] bg-[#14120e]/60 px-4 py-2">
             <div className="text-lg font-bold text-[#e59500]">
-              {skillsManifest.skillCount}
+              {skillsIndex.skillCount}
             </div>
             <div className="text-[0.7rem] text-[#b0a89c]">Skills</div>
           </div>
