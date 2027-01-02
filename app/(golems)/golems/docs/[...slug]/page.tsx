@@ -97,9 +97,9 @@ export default async function DocsPage({ params }: { params: Promise<{ slug: str
       // Regular code blocks → styled with copy button
       const codeText = extractTextContent(children);
       return (
-        <div className="relative group mb-4">
+        <div className="group relative mb-4 rounded-lg border border-[#e5950026] bg-[#0d0d0d] pr-10">
           <pre
-            className="bg-[#0d0d0d] border border-[#e5950026] rounded-lg p-4 overflow-x-auto text-sm scrollbar-none [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[inherit]"
+            className="py-4 pl-4 overflow-x-auto text-sm scrollbar-none [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[inherit]"
             style={{ fontFamily: "var(--font-golems-mono), 'JetBrains Mono', 'Fira Code', monospace" }}
             {...props}
           >

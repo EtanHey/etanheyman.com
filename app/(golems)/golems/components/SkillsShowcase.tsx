@@ -498,9 +498,9 @@ export default function SkillsShowcase() {
                 Paste this into any Claude Code session to install{" "}
                 {FEATURED_SKILL}:
               </p>
-              <div className="group relative">
+              <div className="group relative rounded-lg border border-[#2dd4a81a] bg-black/40 pr-10">
                 <CopyButton text={FEATURED_INSTALL} />
-                <pre className="scrollbar-none overflow-x-auto rounded-lg border border-[#2dd4a81a] bg-black/40 p-3 font-mono text-[0.7rem] leading-relaxed text-[#2dd4a8]">
+                <pre className="scrollbar-none overflow-x-auto py-3 pl-3 font-mono text-[0.7rem] leading-relaxed text-[#2dd4a8]">
                   {FEATURED_INSTALL}
                 </pre>
               </div>

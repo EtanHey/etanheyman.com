@@ -243,9 +243,9 @@ export default async function SkillDetailPage({
       }
       const codeText = extractTextContent(children);
       return (
-        <div className="group relative mb-4">
+        <div className="group relative mb-4 rounded-lg border border-[#e5950026] bg-[#0d0d0d] pr-10">
           <pre
-            className="scrollbar-thin overflow-x-auto rounded-lg border border-[#e5950026] bg-[#0d0d0d] p-4 text-sm [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[inherit]"
+            className="scrollbar-thin overflow-x-auto py-4 pl-4 text-sm [&_code]:bg-transparent [&_code]:p-0 [&_code]:text-[inherit]"
             style={{
               fontFamily:
                 "var(--font-golems-mono), 'JetBrains Mono', 'Fira Code', monospace",
@@ -544,10 +544,10 @@ export default async function SkillDetailPage({
               <h3 className="mb-3 text-sm font-bold text-[#2dd4a8]">
                 Quick Install
               </h3>
-              <div className="group relative mb-3">
+              <div className="group relative mb-3 rounded-lg border border-[#2dd4a81a] bg-black/40 pr-10">
                 <CopyButton text={installCommand} />
                 <pre
-                  className="scrollbar-none overflow-x-auto rounded-lg border border-[#2dd4a81a] bg-black/40 p-3 font-mono text-[0.75rem] leading-relaxed text-[#2dd4a8]"
+                  className="scrollbar-none overflow-x-auto py-3 pl-3 font-mono text-[0.75rem] leading-relaxed text-[#2dd4a8]"
                   aria-label={`Install command: ${installCommand}`}
                 >
                   {installCommand}
@@ -556,10 +556,10 @@ export default async function SkillDetailPage({
               <p className="mb-2 text-xs text-[#b0a89c]">
                 Or paste into Claude Code:
               </p>
-              <div className="group relative">
+              <div className="group relative rounded-lg border border-[#2dd4a81a] bg-black/40 pr-10">
                 <CopyButton text={installPrompt} />
                 <pre
-                  className="scrollbar-none max-h-32 overflow-x-auto overflow-y-auto rounded-lg border border-[#2dd4a81a] bg-black/40 p-3 font-mono text-[0.65rem] leading-relaxed text-[#2dd4a8]/80"
+                  className="scrollbar-none max-h-[calc(8rem-2px)] overflow-x-auto overflow-y-auto py-3 pl-3 font-mono text-[0.65rem] leading-relaxed text-[#2dd4a8]/80"
                   aria-label="Install prompt for Claude Code"
                 >
                   {installPrompt}
